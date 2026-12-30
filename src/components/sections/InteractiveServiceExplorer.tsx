@@ -25,6 +25,7 @@ const SLUG_TO_SHORT_LABEL: Record<string, string> = {
   "ai-video-creation": "AI Videos",
   "software-development": "Software Dev",
   "digital-marketing": "Digital Growth",
+  "ecommerce-development": "E-commerce",
 };
 
 const SLUG_TO_SCREEN: Record<string, ScreenKind> = {
@@ -35,6 +36,7 @@ const SLUG_TO_SCREEN: Record<string, ScreenKind> = {
   "ai-video-creation": "ai-video",
   "software-development": "software",
   "digital-marketing": "marketing",
+  "ecommerce-development": "web",
 };
 
 export function InteractiveServiceExplorer({
@@ -46,7 +48,7 @@ export function InteractiveServiceExplorer({
   const [activeIndex, setActiveIndex] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  const items = services.slice(0, 7);
+  const items = services.slice(0, 8);
   const current = items[activeIndex] || items[0];
 
   useEffect(() => {

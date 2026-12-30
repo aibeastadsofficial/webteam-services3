@@ -25,6 +25,7 @@ const SERVICE_SUBLINKS = [
   { label: "AI Video Creation", href: "/services/ai-video-creation" },
   { label: "Software Development", href: "/services/software-development" },
   { label: "Digital Marketing", href: "/services/digital-marketing" },
+  { label: "E-commerce Development", href: "/services/ecommerce-development" },
 ];
 
 export function Navbar({ settings }: { settings: SiteSettings }) {

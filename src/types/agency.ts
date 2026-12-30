@@ -7,12 +7,12 @@ export type ServiceTheme =
   | "purple";
 
 export type ProjectCategory =
-  | "Website Development"
-  | "IT Software"
-  | "Software Dashboard"
-  | "AI Video"
-  | "E-commerce"
-  | "Digital Marketing";
+  | "Web Development"
+  | "App Development"
+  | "AI Videos"
+  | "SEO"
+  | "Digital Marketing"
+  | "E-commerce";
 
 export interface SocialLinks {
   instagram: string;

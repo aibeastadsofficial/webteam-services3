@@ -7,12 +7,12 @@ import type { ProjectItem } from "@/types/agency";
 
 const CATEGORIES = [
   "All",
-  "Website Development",
-  "IT Software",
-  "Software Dashboard",
-  "AI Video",
-  "E-commerce",
+  "Web Development",
+  "App Development",
+  "AI Videos",
+  "SEO",
   "Digital Marketing",
+  "E-commerce",
 ];
 
 export function PortfolioGridClient({

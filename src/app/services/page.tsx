@@ -32,7 +32,7 @@ export default function ServicesPage() {
             Complete Capabilities
           </span>
           <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-light tracking-[-0.035em] max-w-4xl">
-            Seven Core Disciplines.{" "}
+            Eight Core Disciplines.{" "}
             <span className="font-medium text-gradient-aurora">
               One Unified Team.
             </span>

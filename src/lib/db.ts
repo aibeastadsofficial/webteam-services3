@@ -215,6 +215,18 @@ function seedIfEmpty(db: SqliteDb) {
     for (const s of SEED_SERVICES) {
       stmt.run(s.id, s.slug, s.sortOrder, JSON.stringify(s));
     }
+  } else {
+    const ecomSrv = SEED_SERVICES.find((s) => s.id === "srv-ecommerce");
+    if (ecomSrv) {
+      db.prepare(
+        "INSERT OR IGNORE INTO services (id, slug, sort_order, json) VALUES (?, ?, ?, ?)"
+      ).run(
+        ecomSrv.id,
+        ecomSrv.slug,
+        ecomSrv.sortOrder,
+        JSON.stringify(ecomSrv)
+      );
+    }
   }
 
   const projCount = db.prepare("SELECT COUNT(*) as c FROM projects").get() as {
@@ -228,21 +240,18 @@ function seedIfEmpty(db: SqliteDb) {
       stmt.run(p.id, p.slug, p.sortOrder, JSON.stringify(p));
     }
   } else {
-    const legacyMobile = db
-      .prepare("SELECT id FROM projects WHERE id = 'proj-pulse-mobile'")
+    const needsPortfolioMigration = db
+      .prepare(
+        "SELECT id FROM projects WHERE id IN ('proj-pulse-mobile', 'proj-nova-web', 'proj-it-software') LIMIT 1"
+      )
       .get();
-    if (legacyMobile) {
-      db.prepare("DELETE FROM projects WHERE id = 'proj-pulse-mobile'").run();
-      const itProj = SEED_PROJECTS.find((p) => p.id === "proj-it-software");
-      if (itProj) {
-        db.prepare(
-          "INSERT OR REPLACE INTO projects (id, slug, sort_order, json) VALUES (?, ?, ?, ?)"
-        ).run(
-          itProj.id,
-          itProj.slug,
-          itProj.sortOrder,
-          JSON.stringify(itProj)
-        );
+    if (needsPortfolioMigration) {
+      db.prepare("DELETE FROM projects").run();
+      const stmt = db.prepare(
+        "INSERT OR IGNORE INTO projects (id, slug, sort_order, json) VALUES (?, ?, ?, ?)"
+      );
+      for (const p of SEED_PROJECTS) {
+        stmt.run(p.id, p.slug, p.sortOrder, JSON.stringify(p));
       }
     }
   }

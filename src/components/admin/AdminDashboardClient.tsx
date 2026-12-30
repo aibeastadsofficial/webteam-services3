@@ -73,12 +73,12 @@ const ENQUIRY_STATUSES: { value: EnquiryStatus; label: string }[] = [
 ];
 
 const PROJECT_CATEGORIES: ProjectCategory[] = [
-  "Website Development",
-  "IT Software",
-  "Software Dashboard",
-  "AI Video",
-  "E-commerce",
+  "Web Development",
+  "App Development",
+  "AI Videos",
+  "SEO",
   "Digital Marketing",
+  "E-commerce",
 ];
 
 const SERVICE_THEMES: ServiceTheme[] = [
@@ -893,7 +893,7 @@ export function AdminDashboardClient({
                       slug: `project-${Date.now().toString().slice(-4)}`,
                       title: "New Showcase Project",
                       client: "WEBTEAMSERVICES Studio",
-                      category: "Website Development",
+                      category: "Web Development",
                       year: "2026",
                       isDemonstration: true,
                       shortDesc: "Interactive project description.",

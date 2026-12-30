@@ -22,6 +22,7 @@ const SLUG_TO_VARIANT: Record<string, ShowcaseVariant> = {
   "ai-video-creation": "ai-video",
   "software-development": "software",
   "digital-marketing": "marketing",
+  "ecommerce-development": "web",
 };
 
 export async function generateMetadata({
