@@ -70,7 +70,7 @@ export function HeroSection({ settings }: { settings: SiteSettings }) {
             >
               <Sparkles className="h-3.5 w-3.5 text-[#5145CD]" />
               <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#17171C]/80">
-                {settings.tagline}
+                IT &amp; Software Development Company · {settings.tagline}
               </span>
             </motion.div>
 

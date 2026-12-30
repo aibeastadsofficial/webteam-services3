@@ -11,7 +11,10 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { StudioEnvironment, useViewportPerformance } from "./StudioEnvironment";
-import { createScreenTexture, type ScreenKind } from "./ScreenTextures";
+import {
+  createWidescreenWebsiteTexture,
+  type ScreenKind,
+} from "./ScreenTextures";
 
 function RingGlbMesh({ color }: { color: string }) {
   const { scene } = useGLTF("/models/wts-ring.glb");
@@ -31,7 +34,7 @@ function RingGlbMesh({ color }: { color: string }) {
     return copy;
   }, [scene, color]);
 
-  return <primitive object={cloned} scale={1.15} />;
+  return <primitive object={cloned} scale={1.18} />;
 }
 
 useGLTF.preload("/models/wts-ring.glb");
@@ -51,26 +54,29 @@ function HeroComposite({
   const ringGroupRef = useRef<THREE.Group>(null);
   const glassRef = useRef<THREE.Mesh>(null);
   const badgeRef = useRef<THREE.Mesh>(null);
+  const serverNodeRef = useRef<THREE.Mesh>(null);
 
-  const screenTexture = useMemo(
-    () => createScreenTexture(screenKind),
+  const webTexture = useMemo(
+    () => createWidescreenWebsiteTexture(screenKind),
     [screenKind]
   );
 
   useEffect(() => {
     return () => {
-      screenTexture.dispose();
+      webTexture.dispose();
     };
-  }, [screenTexture]);
+  }, [webTexture]);
 
   useFrame(({ clock, camera }) => {
     const t = clock.getElapsedTime();
     const targetRotY =
-      t * 0.28 + scrollProgress * Math.PI * 1.4 + pointerOffset.current.x * 0.55;
+      Math.sin(t * 0.42) * 0.34 +
+      scrollProgress * Math.PI * 1.15 +
+      pointerOffset.current.x * 0.48;
     const targetRotX =
-      Math.sin(t * 0.55) * 0.1 +
-      scrollProgress * 0.35 +
-      pointerOffset.current.y * 0.35;
+      Math.sin(t * 0.52) * 0.08 +
+      scrollProgress * 0.28 +
+      pointerOffset.current.y * 0.28;
 
     if (groupRef.current) {
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -87,21 +93,27 @@ function HeroComposite({
 
     if (ringGroupRef.current) {
       ringGroupRef.current.rotation.z = t * 0.22;
-      ringGroupRef.current.rotation.x = Math.PI * 0.36 + Math.sin(t * 0.4) * 0.12;
+      ringGroupRef.current.rotation.x =
+        Math.PI * 0.36 + Math.sin(t * 0.4) * 0.12;
       ringGroupRef.current.rotation.y = -t * 0.15;
     }
 
     if (glassRef.current) {
-      glassRef.current.position.z = 0.56 + Math.sin(t * 0.9) * 0.06;
+      glassRef.current.position.z = 0.58 + Math.sin(t * 0.9) * 0.06;
     }
 
     if (badgeRef.current) {
       badgeRef.current.rotation.y = -t * 0.6;
+      badgeRef.current.rotation.x = t * 0.25;
     }
 
-    // Subtle scroll-controlled camera orbit
-    const camX = Math.sin(scrollProgress * Math.PI * 0.5) * 0.85;
-    const camZ = 6.2 - scrollProgress * 0.65;
+    if (serverNodeRef.current) {
+      serverNodeRef.current.rotation.y = t * 0.45;
+      serverNodeRef.current.position.y = 0.85 + Math.sin(t * 1.1) * 0.08;
+    }
+
+    const camX = Math.sin(scrollProgress * Math.PI * 0.5) * 0.8;
+    const camZ = 6.3 - scrollProgress * 0.6;
     camera.position.x = THREE.MathUtils.lerp(camera.position.x, camX, 0.06);
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, camZ, 0.06);
     camera.lookAt(0, 0, 0);
@@ -113,10 +125,10 @@ function HeroComposite({
   return (
     <>
       <group ref={groupRef}>
-        <Float speed={1.5} rotationIntensity={0.12} floatIntensity={0.28}>
-          {/* Metallic-edged Flagship Smartphone */}
-          <group position={[-0.25, 0, 0]}>
-            <RoundedBox args={[1.64, 3.16, 0.16]} radius={0.16} smoothness={6}>
+        <Float speed={1.5} rotationIntensity={0.1} floatIntensity={0.26}>
+          {/* Flagship Widescreen IT Company Studio Display / Web Portal */}
+          <group position={[-0.1, 0.05, 0]}>
+            <RoundedBox args={[3.22, 2.08, 0.11]} radius={0.09} smoothness={6}>
               <meshStandardMaterial
                 color={theme === "dark" ? "#1E234F" : "#C5C7D0"}
                 metalness={0.92}
@@ -124,26 +136,52 @@ function HeroComposite({
               />
             </RoundedBox>
 
-            {/* Glass Display */}
-            <mesh position={[0, 0, 0.085]}>
-              <planeGeometry args={[1.48, 2.96]} />
+            {/* Minimalist Studio Stand Neck & Base */}
+            <mesh position={[0, -1.24, -0.06]}>
+              <boxGeometry args={[0.38, 0.52, 0.06]} />
+              <meshStandardMaterial
+                color={theme === "dark" ? "#262C63" : "#C5C7D0"}
+                metalness={0.88}
+                roughness={0.2}
+              />
+            </mesh>
+            <RoundedBox
+              args={[1.1, 0.05, 0.65]}
+              radius={0.02}
+              smoothness={4}
+              position={[0, -1.5, 0.04]}
+            >
+              <meshStandardMaterial
+                color={theme === "dark" ? "#1E234F" : "#D4D6E0"}
+                metalness={0.9}
+                roughness={0.18}
+              />
+            </RoundedBox>
+
+            {/* Live IT & Software Website Screen */}
+            <mesh position={[0, 0, 0.062]}>
+              <planeGeometry args={[3.04, 1.9]} />
               <meshPhysicalMaterial
-                map={screenTexture}
+                map={webTexture}
                 roughness={0.12}
-                metalness={0.05}
+                metalness={0.04}
                 clearcoat={1}
                 clearcoatRoughness={0.06}
               />
             </mesh>
           </group>
 
-          {/* Floating Transparent Website Glass Panel */}
-          <mesh ref={glassRef} position={[0.88, 0.25, 0.56]} rotation={[0, -0.24, 0]}>
-            <boxGeometry args={[1.75, 1.25, 0.04]} />
+          {/* Floating Transparent SaaS & Cloud Glass Window */}
+          <mesh
+            ref={glassRef}
+            position={[1.18, -0.35, 0.58]}
+            rotation={[0, -0.22, 0]}
+          >
+            <boxGeometry args={[1.48, 0.96, 0.035]} />
             <meshPhysicalMaterial
               color={theme === "dark" ? "#E5E0F2" : "#FFFFFF"}
               transparent
-              opacity={0.42}
+              opacity={0.44}
               transmission={0.75}
               thickness={0.4}
               roughness={0.08}
@@ -151,20 +189,27 @@ function HeroComposite({
               clearcoat={1}
             />
           </mesh>
+          <mesh position={[1.18, -0.35, 0.605]} rotation={[0, -0.22, 0]}>
+            <planeGeometry args={[1.34, 0.84]} />
+            <meshBasicMaterial map={webTexture} transparent opacity={0.85} />
+          </mesh>
 
-          {/* Floating Website Interface Card Inside Glass */}
-          <mesh position={[0.88, 0.25, 0.59]} rotation={[0, -0.24, 0]}>
-            <planeGeometry args={[1.55, 1.05]} />
-            <meshBasicMaterial
-              map={screenTexture}
+          {/* Floating Cloud / Server Architecture Glass Cube */}
+          <mesh ref={serverNodeRef} position={[1.42, 0.85, 0.42]}>
+            <boxGeometry args={[0.42, 0.42, 0.42]} />
+            <meshPhysicalMaterial
+              color={accentColor}
               transparent
-              opacity={0.82}
+              opacity={0.55}
+              transmission={0.65}
+              roughness={0.1}
+              clearcoat={1}
             />
           </mesh>
 
           {/* Glowing WEBTEAMSERVICES Core Emblem */}
-          <mesh ref={badgeRef} position={[-1.08, -0.68, 0.55]}>
-            <octahedronGeometry args={[0.32, 0]} />
+          <mesh ref={badgeRef} position={[-1.58, -0.68, 0.52]}>
+            <octahedronGeometry args={[0.28, 0]} />
             <meshStandardMaterial
               color={accentColor}
               emissive={accentColor}
@@ -199,9 +244,9 @@ function HeroComposite({
       ) : null}
 
       <ContactShadows
-        position={[0, -2.25, 0]}
+        position={[0, -2.05, 0]}
         opacity={theme === "dark" ? 0.55 : 0.28}
-        scale={8}
+        scale={8.5}
         blur={2.6}
         far={4}
         color={theme === "dark" ? "#080C26" : "#5145CD"}
@@ -243,7 +288,6 @@ export default function HeroProductStage({
       onPointerLeave={handlePointerLeave}
       className={`relative h-[380px] sm:h-[480px] lg:h-[580px] w-full select-none touch-pan-y ${className}`}
     >
-      {/* Ambient radial halo behind 3D model */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-6 rounded-full blur-3xl transition-colors duration-700"
@@ -259,7 +303,7 @@ export default function HeroProductStage({
         <Canvas
           dpr={[1, 1.75]}
           frameloop={inView ? "always" : "demand"}
-          camera={{ position: [0, 0.15, 6.2], fov: 38 }}
+          camera={{ position: [0, 0.15, 6.3], fov: 38 }}
           gl={{
             antialias: true,
             alpha: true,
@@ -275,10 +319,9 @@ export default function HeroProductStage({
           />
         </Canvas>
       ) : (
-        /* Lightweight CSS fallback for low-power or reduced-motion devices */
         <div className="flex h-full w-full items-center justify-center p-6">
           <div
-            className={`relative flex h-72 w-56 flex-col justify-between rounded-[2rem] p-6 shadow-2xl transition-transform duration-700 ${
+            className={`relative flex h-60 w-80 flex-col justify-between rounded-3xl p-6 shadow-2xl transition-transform duration-700 ${
               theme === "dark"
                 ? "glass-dark text-white"
                 : "glass-light text-[#17171C]"
@@ -288,15 +331,15 @@ export default function HeroProductStage({
               <span>WEBTEAMSERVICES</span>
               <span className="h-2 w-2 rounded-full bg-[#4868FF]" />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <p className="font-display text-2xl font-medium">
-                Interactive 3D Suite
+                IT &amp; Software Solutions
               </p>
               <p className="text-xs opacity-75">
-                Websites · Apps · SEO · AI Video · Software
+                Websites · Custom Software · Cloud · SEO · AI · Apps
               </p>
             </div>
-            <div className="h-16 rounded-2xl bg-gradient-to-r from-[#4868FF]/30 via-[#5145CD]/25 to-[#F5D6C4]/40" />
+            <div className="h-14 rounded-2xl bg-gradient-to-r from-[#4868FF]/30 via-[#5145CD]/25 to-[#F5D6C4]/40" />
           </div>
         </div>
       )}

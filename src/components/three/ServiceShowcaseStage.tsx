@@ -11,7 +11,10 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { StudioEnvironment, useViewportPerformance } from "./StudioEnvironment";
-import { createScreenTexture } from "./ScreenTextures";
+import {
+  createScreenTexture,
+  createWidescreenWebsiteTexture,
+} from "./ScreenTextures";
 
 export type ShowcaseVariant =
   | "web"
@@ -203,7 +206,7 @@ function MultiPhoneStage({
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const texA = useMemo(() => createScreenTexture("mobile"), []);
-  const texB = useMemo(() => createScreenTexture("app"), []);
+  const texB = useMemo(() => createWidescreenWebsiteTexture("app"), []);
   useEffect(() => {
     return () => {
       texA.dispose();
@@ -215,21 +218,51 @@ function MultiPhoneStage({
     const t = clock.getElapsedTime();
     if (groupRef.current) {
       groupRef.current.rotation.y =
-        t * 0.35 + scrollProgress * Math.PI * 1.3;
+        kind === "app"
+          ? Math.sin(t * 0.35) * 0.28 + (scrollProgress - 0.5) * 0.8
+          : t * 0.35 + scrollProgress * Math.PI * 1.3;
     }
   });
 
-  const phones =
-    kind === "mobile"
-      ? [
-          { pos: [-1.35, -0.1, -0.35] as [number, number, number], rot: [0.06, 0.35, -0.06] as [number, number, number], tex: texA },
-          { pos: [0, 0.15, 0.35] as [number, number, number], rot: [-0.04, 0, 0] as [number, number, number], tex: texB },
-          { pos: [1.35, -0.15, -0.35] as [number, number, number], rot: [0.06, -0.35, 0.06] as [number, number, number], tex: texA },
-        ]
-      : [
-          { pos: [-0.85, 0.08, 0.15] as [number, number, number], rot: [0.04, 0.25, -0.04] as [number, number, number], tex: texB },
-          { pos: [0.9, -0.1, -0.15] as [number, number, number], rot: [-0.05, -0.28, 0.05] as [number, number, number], tex: texA },
-        ];
+  if (kind === "app") {
+    return (
+      <group ref={groupRef}>
+        <Float speed={1.4} floatIntensity={0.22}>
+          {/* Primary Widescreen Application Interface */}
+          <RoundedBox args={[2.85, 1.82, 0.09]} radius={0.08} smoothness={5}>
+            <meshStandardMaterial color="#C5C7D0" metalness={0.88} roughness={0.18} />
+          </RoundedBox>
+          <mesh position={[0, 0, 0.05]}>
+            <planeGeometry args={[2.68, 1.66]} />
+            <meshPhysicalMaterial map={texB} roughness={0.12} clearcoat={1} />
+          </mesh>
+
+          {/* Secondary Floating SaaS / CRM Module */}
+          <mesh position={[1.25, -0.45, 0.45]} rotation={[0, -0.25, 0]}>
+            <boxGeometry args={[1.38, 0.9, 0.04]} />
+            <meshPhysicalMaterial
+              color="#FFFFFF"
+              transparent
+              opacity={0.45}
+              transmission={0.72}
+              roughness={0.08}
+              clearcoat={1}
+            />
+          </mesh>
+          <mesh position={[1.25, -0.45, 0.475]} rotation={[0, -0.25, 0]}>
+            <planeGeometry args={[1.26, 0.78]} />
+            <meshBasicMaterial map={texB} transparent opacity={0.88} />
+          </mesh>
+        </Float>
+      </group>
+    );
+  }
+
+  const phones = [
+    { pos: [-1.35, -0.1, -0.35] as [number, number, number], rot: [0.06, 0.35, -0.06] as [number, number, number], tex: texA },
+    { pos: [0, 0.15, 0.35] as [number, number, number], rot: [-0.04, 0, 0] as [number, number, number], tex: texA },
+    { pos: [1.35, -0.15, -0.35] as [number, number, number], rot: [0.06, -0.35, 0.06] as [number, number, number], tex: texA },
+  ];
 
   return (
     <group ref={groupRef}>
