@@ -1,24 +1,32 @@
 import type { Metadata } from "next";
-import { Anton, Inter } from "next/font/google";
+import { Inter, Manrope, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/db";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
-import { CustomCursor } from "@/components/ui/CustomCursor";
 import { CinematicLoader } from "@/components/ui/CinematicLoader";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { PageTransition } from "@/components/ui/PageTransition";
+import { WhatsAppFloatingButton } from "@/components/ui/WhatsAppFloatingButton";
 
-const anton = Anton({
-  weight: "400",
+const jakarta = Plus_Jakarta_Sans({
+  weight: ["300", "400", "500", "600", "700"],
   subsets: ["latin"],
-  variable: "--font-anton",
+  variable: "--font-jakarta",
   display: "swap",
 });
 
 const inter = Inter({
+  weight: ["300", "400", "500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-manrope",
   display: "swap",
 });
 
@@ -33,11 +41,25 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${settings.agencyName}`,
     },
     description: settings.seoDescription,
+    keywords: [
+      "Website development company in Ongole",
+      "Software development company in Ongole",
+      "SEO services in Ongole",
+      "Mobile app development company",
+      "AI video creation services",
+      "Digital marketing company in Andhra Pradesh",
+      "IT and software development services",
+      "WEBTEAMSERVICES",
+    ],
+    alternates: {
+      canonical: baseUrl,
+    },
     openGraph: {
       title: settings.seoTitle,
       description: settings.seoDescription,
       type: "website",
       siteName: settings.agencyName,
+      url: baseUrl,
       images: [settings.ogImage],
     },
     twitter: {
@@ -56,16 +78,19 @@ export default function RootLayout({
   const settings = getSiteSettings();
 
   return (
-    <html lang="en" className={`${anton.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-white text-[#111111] antialiased selection:bg-[#FF5C00] selection:text-white">
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${inter.variable} ${manrope.variable}`}
+    >
+      <body className="min-h-screen bg-[#F8F7FA] text-[#17171C] antialiased selection:bg-[#5145CD] selection:text-white">
         <SmoothScrollProvider>
           <CinematicLoader agencyName={settings.agencyName} />
-          <CustomCursor />
           <Navbar settings={settings} />
           <PageTransition>
             <main className="min-h-screen">{children}</main>
           </PageTransition>
           <Footer settings={settings} />
+          <WhatsAppFloatingButton settings={settings} />
         </SmoothScrollProvider>
       </body>
     </html>

@@ -1,13 +1,18 @@
-export type CardTheme = "black" | "white" | "orange" | "blue";
+export type ServiceTheme =
+  | "pearl"
+  | "lavender"
+  | "peach"
+  | "navy"
+  | "indigo"
+  | "purple";
 
 export type ProjectCategory =
-  | "E-commerce"
-  | "Creative Agency"
+  | "Website Development"
   | "Mobile App"
-  | "Corporate"
-  | "Branding"
-  | "SaaS Dashboard"
-  | "3D Landing Page";
+  | "Software Dashboard"
+  | "AI Video"
+  | "E-commerce"
+  | "Digital Marketing";
 
 export interface SocialLinks {
   instagram: string;
@@ -16,18 +21,21 @@ export interface SocialLinks {
   linkedin: string;
   x: string;
   github: string;
+  youtube: string;
 }
 
 export interface SiteSettings {
   id: string;
   agencyName: string;
   tagline: string;
+  secondaryTagline: string;
   heroIntro: string;
   contactEmail: string;
   phone: string;
   whatsappNumber: string;
   officeAddress: string;
   city: string;
+  state: string;
   country: string;
   seoTitle: string;
   seoDescription: string;
@@ -49,11 +57,14 @@ export interface CompanyStat {
 export interface ServiceItem {
   id: string;
   slug: string;
+  number: string;
   title: string;
+  headline: string;
   shortDesc: string;
   fullDesc: string;
+  ctaLabel: string;
   iconName: string;
-  colorTheme: CardTheme;
+  colorTheme: ServiceTheme;
   features: string[];
   deliverables: string[];
   techStack: string[];
@@ -75,6 +86,7 @@ export interface ProjectItem {
   client: string;
   category: ProjectCategory;
   year: string;
+  isDemonstration: boolean;
   shortDesc: string;
   challenge: string;
   solution: string;
@@ -93,6 +105,20 @@ export interface ProjectItem {
   sortOrder: number;
 }
 
+export interface AIVideoItem {
+  id: string;
+  title: string;
+  category: string;
+  language: string;
+  duration: string;
+  thumbnailUrl: string;
+  videoUrl: string;
+  description: string;
+  isDemonstration: boolean;
+  isFeatured: boolean;
+  sortOrder: number;
+}
+
 export interface TestimonialItem {
   id: string;
   clientName: string;
@@ -100,6 +126,7 @@ export interface TestimonialItem {
   company: string;
   quote: string;
   imageUrl: string;
+  projectCategory: string;
   projectSlug: string;
   isFeatured: boolean;
   sortOrder: number;
@@ -125,7 +152,12 @@ export interface MediaAsset {
   createdAt: string;
 }
 
-export type EnquiryStatus = "new" | "in_review" | "contacted" | "archived";
+export type EnquiryStatus =
+  | "new"
+  | "contacted"
+  | "in_progress"
+  | "converted"
+  | "closed";
 
 export interface EnquiryItem {
   id: string;
@@ -133,6 +165,8 @@ export interface EnquiryItem {
   phone: string;
   email: string;
   company: string;
+  businessCategory: string;
+  services: string[];
   service: string;
   budget: string;
   description: string;
@@ -158,6 +192,7 @@ export interface AgencySnapshot {
   stats: CompanyStat[];
   services: ServiceItem[];
   projects: ProjectItem[];
+  aiVideos: AIVideoItem[];
   testimonials: TestimonialItem[];
   team: TeamMember[];
   media: MediaAsset[];

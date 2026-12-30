@@ -5,80 +5,78 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "How we collect, protect, and process client and visitor data.",
+  description:
+    "Privacy Policy for WEBTEAMSERVICES — how we collect, use, and protect enquiry and contact information.",
 };
 
 export default function PrivacyPolicyPage() {
   const settings = getSiteSettings();
 
   return (
-    <div className="bg-white py-16 sm:py-24">
+    <section
+      data-nav-theme="light"
+      className="bg-hero-aurora pt-32 pb-24 text-[#17171C]"
+    >
       <div className="mx-auto max-w-3xl px-5 sm:px-8 space-y-8">
-        <div className="border-b border-black/10 pb-8 space-y-3">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#FF5C00]">
-            LEGAL &amp; COMPLIANCE
-          </p>
-          <h1 className="font-display text-5xl sm:text-7xl text-[#111111]">
-            PRIVACY POLICY
+        <div className="space-y-3">
+          <span className="inline-block rounded-full glass-light px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5145CD]">
+            Legal &amp; Privacy
+          </span>
+          <h1 className="font-display text-4xl sm:text-5xl font-light tracking-[-0.03em]">
+            Privacy Policy
           </h1>
-          <p className="text-xs uppercase tracking-widest text-[#AAAAAA]">
-            Last Updated: {new Date().getFullYear()} · {settings.agencyName}
+          <p className="text-sm text-[#17171C]/65">
+            {settings.agencyName} · {settings.officeAddress}, {settings.city},{" "}
+            {settings.state}, {settings.country}
           </p>
         </div>
 
-        <div className="space-y-6 text-sm sm:text-base leading-relaxed text-[#191919]">
-          <section className="space-y-2">
-            <h2 className="font-display text-2xl text-[#111111]">
+        <div className="rounded-3xl glass-light p-7 sm:p-10 space-y-6 text-sm sm:text-base leading-relaxed text-[#17171C]/80">
+          <div className="space-y-2">
+            <h2 className="font-display text-xl font-medium text-[#17171C]">
               1. Information We Collect
             </h2>
             <p>
-              When you submit a project enquiry through our website, we collect
-              your full name, email address, phone number, company name, project
-              scope, budget preference, and project description solely to
-              respond to your request and prepare a proposal.
+              When you submit a project enquiry on {settings.agencyName}, we
+              collect the contact and project details you provide—such as your
+              name, phone number, email address, company name, business
+              category, selected services, estimated budget, and project
+              description.
             </p>
-          </section>
+          </div>
 
-          <section className="space-y-2">
-            <h2 className="font-display text-2xl text-[#111111]">
+          <div className="space-y-2">
+            <h2 className="font-display text-xl font-medium text-[#17171C]">
               2. How We Use Information
             </h2>
             <p>
-              Enquiry details are used strictly for client communication,
-              scoping, and service delivery. We never sell, rent, or trade your
-              contact information with third-party data brokers.
+              We use submitted information strictly to evaluate your project
+              requirements, respond to consultations via email, phone, or
+              WhatsApp, prepare technical proposals, and deliver requested IT
+              and software services. We never sell personal data to third
+              parties.
             </p>
-          </section>
+          </div>
 
-          <section className="space-y-2">
-            <h2 className="font-display text-2xl text-[#111111]">
-              3. Cookies &amp; Session Storage
+          <div className="space-y-2">
+            <h2 className="font-display text-xl font-medium text-[#17171C]">
+              3. Data Security &amp; Retention
             </h2>
             <p>
-              We use essential HTTP-only authentication cookies for authorized
-              administrators and lightweight browser storage to remember intro
-              animation preferences.
-            </p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="font-display text-2xl text-[#111111]">
-              4. Data Rights &amp; Contact
-            </h2>
-            <p>
-              You may request access, correction, or deletion of your enquiry
-              data at any time by emailing{" "}
+              Enquiry records are stored in protected server environments with
+              role-restricted admin access. You may request deletion or update
+              of your enquiry data at any time by contacting{" "}
               <a
                 href={`mailto:${settings.contactEmail}`}
-                className="text-[#FF5C00] underline"
+                className="text-[#5145CD] underline"
               >
                 {settings.contactEmail}
               </a>
               .
             </p>
-          </section>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

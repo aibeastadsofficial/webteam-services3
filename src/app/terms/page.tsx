@@ -6,79 +6,75 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Terms & Conditions",
   description:
-    "Terms governing use of our website and creative digital agency engagements.",
+    "Terms and Conditions governing website use, project proposals, and software services provided by WEBTEAMSERVICES.",
 };
 
 export default function TermsPage() {
   const settings = getSiteSettings();
 
   return (
-    <div className="bg-white py-16 sm:py-24">
+    <section
+      data-nav-theme="light"
+      className="bg-hero-aurora pt-32 pb-24 text-[#17171C]"
+    >
       <div className="mx-auto max-w-3xl px-5 sm:px-8 space-y-8">
-        <div className="border-b border-black/10 pb-8 space-y-3">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#FF5C00]">
-            LEGAL &amp; COMPLIANCE
-          </p>
-          <h1 className="font-display text-5xl sm:text-7xl text-[#111111]">
-            TERMS &amp; CONDITIONS
+        <div className="space-y-3">
+          <span className="inline-block rounded-full glass-light px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5145CD]">
+            Legal Terms
+          </span>
+          <h1 className="font-display text-4xl sm:text-5xl font-light tracking-[-0.03em]">
+            Terms &amp; Conditions
           </h1>
-          <p className="text-xs uppercase tracking-widest text-[#AAAAAA]">
-            Last Updated: {new Date().getFullYear()} · {settings.agencyName}
+          <p className="text-sm text-[#17171C]/65">
+            {settings.agencyName} · {settings.officeAddress}, {settings.city},{" "}
+            {settings.state}, {settings.country}
           </p>
         </div>
 
-        <div className="space-y-6 text-sm sm:text-base leading-relaxed text-[#191919]">
-          <section className="space-y-2">
-            <h2 className="font-display text-2xl text-[#111111]">
-              1. Acceptance of Terms
+        <div className="rounded-3xl glass-light p-7 sm:p-10 space-y-6 text-sm sm:text-base leading-relaxed text-[#17171C]/80">
+          <div className="space-y-2">
+            <h2 className="font-display text-xl font-medium text-[#17171C]">
+              1. Scope of Digital Services
             </h2>
             <p>
-              By accessing or using the {settings.agencyName} website, you agree
-              to comply with these Terms &amp; Conditions and all applicable
-              laws.
+              All website design, software engineering, mobile app development,
+              SEO, AI video creation, and digital marketing engagements are
+              governed by mutually agreed written scope proposals, timelines,
+              and milestone deliverables.
             </p>
-          </section>
+          </div>
 
-          <section className="space-y-2">
-            <h2 className="font-display text-2xl text-[#111111]">
-              2. Intellectual Property
+          <div className="space-y-2">
+            <h2 className="font-display text-xl font-medium text-[#17171C]">
+              2. Demonstration Content &amp; Analytics
             </h2>
             <p>
-              All design systems, 3D visuals, copy, code, and brand marks
-              displayed on this site are owned by {settings.agencyName} or our
-              respective clients and may not be reproduced without written
-              permission.
+              Sample portfolio case studies, illustrative SEO telemetry, and AI
+              video previews displayed on this website are demonstration
+              concepts illustrating technical capabilities and do not guarantee
+              specific search engine rankings or revenue outcomes.
             </p>
-          </section>
+          </div>
 
-          <section className="space-y-2">
-            <h2 className="font-display text-2xl text-[#111111]">
-              3. Project Scopes &amp; Estimates
+          <div className="space-y-2">
+            <h2 className="font-display text-xl font-medium text-[#17171C]">
+              3. Intellectual Property &amp; Contact
             </h2>
             <p>
-              Pricing and timelines listed on service pages represent baseline
-              estimates. Final deliverables, payment milestones, and IP
-              transfer terms are governed by signed Master Services Agreements.
-            </p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="font-display text-2xl text-[#111111]">
-              4. Governing Contact
-            </h2>
-            <p>
-              Questions regarding these terms may be sent to{" "}
+              Upon full settlement of agreed project milestones, custom code
+              and approved deliverables transfer according to the project
+              agreement. Questions regarding these terms can be directed to{" "}
               <a
                 href={`mailto:${settings.contactEmail}`}
-                className="text-[#FF5C00] underline"
+                className="text-[#5145CD] underline"
               >
                 {settings.contactEmail}
               </a>
               .
             </p>
-          </section>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

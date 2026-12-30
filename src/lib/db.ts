@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import type {
+  AIVideoItem,
   AgencySnapshot,
   CompanyStat,
   EnquiryItem,
@@ -16,6 +17,7 @@ import type {
   TestimonialItem,
 } from "@/types/agency";
 import {
+  SEED_AI_VIDEOS,
   SEED_MEDIA,
   SEED_PAGES,
   SEED_PROJECTS,
@@ -42,6 +44,7 @@ interface MemoryStore {
   stats: CompanyStat[];
   services: ServiceItem[];
   projects: ProjectItem[];
+  aiVideos: AIVideoItem[];
   testimonials: TestimonialItem[];
   team: TeamMember[];
   media: MediaAsset[];
@@ -51,27 +54,28 @@ interface MemoryStore {
 
 function resolveDataDir(): string {
   if (process.env.VERCEL === "1") {
-    return path.join(os.tmpdir(), "webteam-services-data");
+    return path.join(os.tmpdir(), "webteamservices-data");
   }
   return path.join(process.cwd(), "data");
 }
 
 const DATA_DIR = resolveDataDir();
-const DB_PATH = path.join(DATA_DIR, "agency.db");
+const DB_PATH = path.join(DATA_DIR, "webteamservices.db");
 
 declare global {
-  var __webteamSqliteDb: SqliteDb | undefined;
-  var __webteamMemoryStore: MemoryStore | undefined;
-  var __webteamUseMemory: boolean | undefined;
+  var __wtsSqliteDb: SqliteDb | undefined;
+  var __wtsMemoryStore: MemoryStore | undefined;
+  var __wtsUseMemory: boolean | undefined;
 }
 
 function getMemoryStore(): MemoryStore {
-  if (!globalThis.__webteamMemoryStore) {
-    globalThis.__webteamMemoryStore = {
+  if (!globalThis.__wtsMemoryStore) {
+    globalThis.__wtsMemoryStore = {
       settings: structuredClone(SEED_SETTINGS),
       stats: structuredClone(SEED_STATS),
       services: structuredClone(SEED_SERVICES),
       projects: structuredClone(SEED_PROJECTS),
+      aiVideos: structuredClone(SEED_AI_VIDEOS),
       testimonials: structuredClone(SEED_TESTIMONIALS),
       team: structuredClone(SEED_TEAM),
       media: structuredClone(SEED_MEDIA),
@@ -79,7 +83,7 @@ function getMemoryStore(): MemoryStore {
       enquiries: [],
     };
   }
-  return globalThis.__webteamMemoryStore;
+  return globalThis.__wtsMemoryStore;
 }
 
 function loadSqliteConstructor(): (new (path: string) => SqliteDb) | null {
@@ -97,12 +101,12 @@ function loadSqliteConstructor(): (new (path: string) => SqliteDb) | null {
 }
 
 function getDb(): SqliteDb | null {
-  if (globalThis.__webteamUseMemory) return null;
-  if (globalThis.__webteamSqliteDb) return globalThis.__webteamSqliteDb;
+  if (globalThis.__wtsUseMemory) return null;
+  if (globalThis.__wtsSqliteDb) return globalThis.__wtsSqliteDb;
 
   const DatabaseSync = loadSqliteConstructor();
   if (!DatabaseSync) {
-    globalThis.__webteamUseMemory = true;
+    globalThis.__wtsUseMemory = true;
     return null;
   }
 
@@ -136,6 +140,11 @@ function getDb(): SqliteDb | null {
         sort_order INTEGER NOT NULL DEFAULT 0,
         json TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS ai_videos (
+        id TEXT PRIMARY KEY,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        json TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS testimonials (
         id TEXT PRIMARY KEY,
         sort_order INTEGER NOT NULL DEFAULT 0,
@@ -164,11 +173,11 @@ function getDb(): SqliteDb | null {
     `);
 
     seedIfEmpty(db);
-    globalThis.__webteamSqliteDb = db;
+    globalThis.__wtsSqliteDb = db;
     return db;
   } catch (err) {
     console.warn("[DB] Falling back to in-memory seed store:", err);
-    globalThis.__webteamUseMemory = true;
+    globalThis.__wtsUseMemory = true;
     return null;
   }
 }
@@ -220,10 +229,22 @@ function seedIfEmpty(db: SqliteDb) {
     }
   }
 
+  const vidCount = db.prepare("SELECT COUNT(*) as c FROM ai_videos").get() as {
+    c: number;
+  };
+  if (vidCount.c === 0) {
+    const stmt = db.prepare(
+      "INSERT OR IGNORE INTO ai_videos (id, sort_order, json) VALUES (?, ?, ?)"
+    );
+    for (const v of SEED_AI_VIDEOS) {
+      stmt.run(v.id, v.sortOrder, JSON.stringify(v));
+    }
+  }
+
   const testCount = db
     .prepare("SELECT COUNT(*) as c FROM testimonials")
     .get() as { c: number };
-  if (testCount.c === 0) {
+  if (testCount.c === 0 && SEED_TESTIMONIALS.length > 0) {
     const stmt = db.prepare(
       "INSERT OR IGNORE INTO testimonials (id, sort_order, json) VALUES (?, ?, ?)"
     );
@@ -275,7 +296,9 @@ export function getSiteSettings(): SiteSettings {
   const row = db
     .prepare("SELECT json FROM settings WHERE id = 'default'")
     .get() as { json: string } | undefined;
-  return row ? (JSON.parse(row.json) as SiteSettings) : SEED_SETTINGS;
+  return row
+    ? ({ ...SEED_SETTINGS, ...JSON.parse(row.json) } as SiteSettings)
+    : SEED_SETTINGS;
 }
 
 export function updateSiteSettings(
@@ -452,6 +475,49 @@ export function deleteProject(id: string): boolean {
     return true;
   }
   db.prepare("DELETE FROM projects WHERE id = ?").run(id);
+  return true;
+}
+
+export function listAIVideos(): AIVideoItem[] {
+  const db = getDb();
+  if (!db) {
+    return [...getMemoryStore().aiVideos].sort(
+      (a, b) => a.sortOrder - b.sortOrder
+    );
+  }
+  const rows = db
+    .prepare("SELECT json FROM ai_videos ORDER BY sort_order ASC")
+    .all() as { json: string }[];
+  return rows.map((r) => JSON.parse(r.json) as AIVideoItem);
+}
+
+export function upsertAIVideo(item: AIVideoItem): AIVideoItem {
+  const db = getDb();
+  const record: AIVideoItem = {
+    ...item,
+    id: item.id || `aiv-${crypto.randomUUID().slice(0, 8)}`,
+  };
+  if (!db) {
+    const store = getMemoryStore();
+    const idx = store.aiVideos.findIndex((v) => v.id === record.id);
+    if (idx >= 0) store.aiVideos[idx] = record;
+    else store.aiVideos.push(record);
+    return record;
+  }
+  db.prepare(
+    "INSERT OR REPLACE INTO ai_videos (id, sort_order, json) VALUES (?, ?, ?)"
+  ).run(record.id, record.sortOrder, JSON.stringify(record));
+  return record;
+}
+
+export function deleteAIVideo(id: string): boolean {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    store.aiVideos = store.aiVideos.filter((v) => v.id !== id);
+    return true;
+  }
+  db.prepare("DELETE FROM ai_videos WHERE id = ?").run(id);
   return true;
 }
 
@@ -673,9 +739,11 @@ export function updateEnquiry(
     ...(patch.status ? { status: patch.status } : {}),
     ...(typeof patch.notes === "string" ? { notes: patch.notes } : {}),
   };
-  db.prepare(
-    "UPDATE enquiries SET status = ?, json = ? WHERE id = ?"
-  ).run(next.status, JSON.stringify(next), id);
+  db.prepare("UPDATE enquiries SET status = ?, json = ? WHERE id = ?").run(
+    next.status,
+    JSON.stringify(next),
+    id
+  );
   return next;
 }
 
@@ -696,6 +764,7 @@ export function getAgencySnapshot(): AgencySnapshot {
     stats: listStats(),
     services: listServices(),
     projects: listProjects(),
+    aiVideos: listAIVideos(),
     testimonials: listTestimonials(),
     team: listTeam(),
     media: listMedia(),

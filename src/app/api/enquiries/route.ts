@@ -56,8 +56,21 @@ export async function POST(req: Request) {
       );
     }
 
-    const { website: _honeypot, ...data } = parsed.data;
-    const created = createEnquiry(data);
+    const { website: _honeypot, services, service, ...rest } = parsed.data;
+    const normalizedServices =
+      services.length > 0
+        ? services
+        : service
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+    const created = createEnquiry({
+      ...rest,
+      services: normalizedServices,
+      service: normalizedServices.join(", "),
+    });
+
     const settings = getSiteSettings();
     const emailResult = await sendEnquiryNotification(
       created,
@@ -90,9 +103,10 @@ export async function PATCH(req: Request) {
 
   const validStatuses: EnquiryStatus[] = [
     "new",
-    "in_review",
     "contacted",
-    "archived",
+    "in_progress",
+    "converted",
+    "closed",
   ];
   const status = validStatuses.includes(body.status) ? body.status : undefined;
   const notes = typeof body.notes === "string" ? body.notes : undefined;

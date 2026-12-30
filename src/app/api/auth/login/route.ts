@@ -15,9 +15,9 @@ export async function POST(req: Request) {
     }
 
     const expectedEmail =
-      process.env.ADMIN_EMAIL || "admin@webteam.studio";
+      process.env.ADMIN_EMAIL || "admin@webteamservices.example";
     const expectedPassword =
-      process.env.ADMIN_PASSWORD || "WebTeamAdmin2026!";
+      process.env.ADMIN_PASSWORD || "ChangeMeWebTeam2026!";
 
     const emailMatches =
       parsed.data.email.toLowerCase() === expectedEmail.toLowerCase();

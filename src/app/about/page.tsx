@@ -6,170 +6,69 @@ import {
   listStats,
   listTeam,
 } from "@/lib/db";
-import { SplitTextReveal } from "@/components/ui/SplitTextReveal";
 import { AboutSection } from "@/components/sections/AboutSection";
-import { StatsSection } from "@/components/sections/StatsSection";
+import { ProcessSection } from "@/components/sections/ProcessSection";
 import { ContactSection } from "@/components/sections/ContactSection";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = getPageContent("about");
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   return {
-    title: page?.seoTitle || "About Us",
+    title: page?.seoTitle || "About WEBTEAMSERVICES — Ongole, Andhra Pradesh",
     description:
       page?.seoDescription ||
-      "Learn about our Swiss editorial creative design and digital engineering studio.",
+      "Learn about WEBTEAMSERVICES in Ongole, Andhra Pradesh — building websites, mobile apps, software, SEO, AI video, and digital marketing.",
+    alternates: { canonical: `${baseUrl}/about` },
   };
 }
 
-const TECH_STACK = [
-  {
-    category: "Frontend & Motion",
-    items: [
-      "Next.js App Router",
-      "React 19",
-      "TypeScript",
-      "Tailwind CSS",
-      "GSAP ScrollTrigger",
-      "Framer Motion",
-      "Lenis",
-    ],
-  },
-  {
-    category: "3D & Creative Coding",
-    items: [
-      "Three.js",
-      "React Three Fiber",
-      "GLSL Shaders",
-      "Blender Pipelines",
-      "WebGL Post-Processing",
-    ],
-  },
-  {
-    category: "Backend, Cloud & AI",
-    items: [
-      "Node.js",
-      "PostgreSQL / Supabase",
-      "SQLite Edge",
-      "Gemini & OpenAI Agents",
-      "RAG Vector Stores",
-      "Stripe & Shopify Plus",
-    ],
-  },
-];
-
 export default function AboutPage() {
   const settings = getSiteSettings();
-  const page = getPageContent("about");
   const stats = listStats();
   const team = listTeam();
   const services = listServices();
-
-  const content = (page?.content || {}) as {
-    mission?: string;
-    vision?: string;
-  };
+  const page = getPageContent("about");
 
   return (
-    <div className="bg-white">
-      {/* Editorial Hero */}
-      <section className="border-b border-black/10 py-16 sm:py-24 swiss-grid-bg">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 space-y-8">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#FF5C00]">
-            {page?.eyebrow || "02 / THE STUDIO"}
-          </p>
-          <SplitTextReveal
-            text={
-              page?.headline || "DESIGNED FOR IMPACT. ENGINEERED FOR SPEED."
-            }
-            as="h1"
-            className="font-display text-6xl sm:text-7xl lg:text-8xl xl:text-[6.8rem] max-w-6xl text-[#111111]"
-          />
-          <p className="max-w-2xl text-lg leading-relaxed text-[#191919]/80">
+    <div className="pt-20">
+      <section
+        data-nav-theme="light"
+        className="bg-hero-aurora py-16 sm:py-24 text-[#17171C]"
+      >
+        <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 space-y-6">
+          <span className="inline-block rounded-full glass-light px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5145CD]">
+            {page?.eyebrow || "Technology With Purpose"}
+          </span>
+          <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-light tracking-[-0.035em] max-w-4xl">
+            {page?.headline || "One Team. Endless Digital Possibilities."}
+          </h1>
+          <p className="max-w-2xl text-base sm:text-lg leading-relaxed text-[#17171C]/75">
             {page?.subheadline ||
-              "We bridge Swiss editorial design rigor with full-stack software architecture."}
+              "Based at Housing Board Colony, 4th Line, Ongole, Andhra Pradesh, WEBTEAMSERVICES blends software engineering, interactive 3D craft, and AI creativity."}
           </p>
-        </div>
-      </section>
 
-      {/* Mission & Vision */}
-      <section className="py-16 sm:py-24">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="bg-[#111111] p-8 sm:p-12 text-white space-y-4">
-            <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#FF5C00]">
-              Our Mission
-            </span>
-            <h2 className="font-display text-4xl sm:text-5xl">
-              ELIMINATE GENERIC DIGITAL EXPERIENCES
-            </h2>
-            <p className="text-base leading-relaxed text-white/80">
-              {content.mission ||
-                "To replace forgettable web templates with bespoke, high-converting digital flagships and software systems that compound brand value."}
-            </p>
-          </div>
-
-          <div className="bg-[#009FE3] p-8 sm:p-12 text-[#111111] space-y-4">
-            <span className="text-xs font-extrabold uppercase tracking-[0.25em] text-white">
-              Our Vision &amp; Business Approach
-            </span>
-            <h2 className="font-display text-4xl sm:text-5xl text-white">
-              ARTISTRY ACCOUNTABLE TO METRICS
-            </h2>
-            <p className="text-base font-medium leading-relaxed text-[#111111]">
-              {content.vision ||
-                "We operate as an embedded senior product partner—shipping weekly live builds, optimizing Core Web Vitals, and aligning design directly to revenue."}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Studio & Team */}
-      <AboutSection team={team} compact={false} />
-
-      {/* Technology Expertise */}
-      <section className="bg-white py-20 sm:py-28 border-t border-black/10">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <div className="mb-12">
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#FF5C00]">
-              TECHNOLOGY EXPERTISE
-            </p>
-            <h2 className="font-display text-5xl sm:text-6xl text-[#111111]">
-              MODERN PRODUCTION STACK
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {TECH_STACK.map((group, idx) => (
-              <div
-                key={group.category}
-                className="border border-black/15 p-8 space-y-5 bg-[#F4F4F4]"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-3xl text-[#111111]">
-                    {group.category}
-                  </h3>
-                  <span className="text-xs font-extrabold text-[#FF5C00]">
-                    0{idx + 1}
-                  </span>
+          <div className="grid grid-cols-2 gap-4 pt-6 sm:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.id} className="rounded-3xl glass-light p-5 space-y-1">
+                <div className="font-display text-3xl sm:text-4xl font-medium text-[#5145CD]">
+                  {s.prefix}
+                  {s.value}
+                  {s.suffix}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {group.items.map((tech) => (
-                    <span
-                      key={tech}
-                      className="bg-white border border-black/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#111111]"
-                    >
-                      {tech}
-                    </span>
-                  ))}
+                <div className="text-xs font-semibold text-[#17171C]">
+                  {s.label}
                 </div>
+                <p className="text-[11px] text-[#17171C]/65">{s.description}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <StatsSection stats={stats} />
+      <AboutSection team={team} />
+      <ProcessSection />
       <ContactSection settings={settings} services={services} />
     </div>
   );

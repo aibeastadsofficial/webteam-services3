@@ -1,23 +1,44 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
-  ArrowUpRight,
   CheckCircle2,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
+  Send,
 } from "lucide-react";
 import type { ServiceItem, SiteSettings } from "@/types/agency";
-import { SplitTextReveal } from "@/components/ui/SplitTextReveal";
+import { MagneticButton } from "@/components/ui/MagneticButton";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const ServiceShowcaseStage = dynamic(
+  () => import("@/components/three/ServiceShowcaseStage"),
+  { ssr: false }
+);
 
 const BUDGET_RANGES = [
-  "$5,000 – $10,000",
-  "$10,000 – $25,000",
-  "$25,000 – $50,000",
-  "$50,000 – $100,000+",
+  "Under ₹25,000 / Starter",
+  "₹25,000 – ₹75,000",
+  "₹75,000 – ₹2,00,000",
+  "₹2,00,000+ / Enterprise",
+  "Flexible / Need Guidance",
+];
+
+const BUSINESS_CATEGORIES = [
+  "Startup / SaaS",
+  "Retail & E-commerce",
+  "Real Estate & Interiors",
+  "Healthcare & Clinics",
+  "Education & EdTech",
+  "Corporate / Enterprise",
+  "Local Business / Services",
+  "Creator / Media Brand",
 ];
 
 export function ContactSection({
@@ -27,308 +48,421 @@ export function ContactSection({
   settings: SiteSettings;
   services: ServiceItem[];
 }) {
-  const [form, setForm] = useState({
-    fullName: "",
-    phone: "",
-    email: "",
-    company: "",
-    service: services[0]?.title || "Website Design & Development",
-    budget: BUDGET_RANGES[1],
-    description: "",
-    website: "", // Honeypot
-  });
+  const sectionRef = useRef<HTMLElement>(null);
+  const [scrollProgress, setScrollProgress] = useState(0.5);
+
+  const defaultServiceList =
+    services.length > 0
+      ? services.map((s) => s.title)
+      : [
+          "Website Design & Development",
+          "Search Engine Optimization (SEO)",
+          "App Development",
+          "Android & iOS Mobile Applications",
+          "AI Video Creation",
+          "Software Development",
+          "Digital Marketing",
+        ];
+
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
+  const [businessCategory, setBusinessCategory] = useState(
+    BUSINESS_CATEGORIES[0]
+  );
+  const [selectedServices, setSelectedServices] = useState<string[]>([
+    defaultServiceList[0],
+  ]);
+  const [budget, setBudget] = useState(BUDGET_RANGES[1]);
+  const [description, setDescription] = useState("");
+  const [websiteHoneypot, setWebsiteHoneypot] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: el,
+        start: "top bottom",
+        end: "bottom top",
+        scrub: true,
+        onUpdate: (self) => setScrollProgress(self.progress),
+      });
+    }, el);
+    return () => ctx.revert();
+  }, []);
+
+  const toggleService = (title: string) => {
+    setSelectedServices((prev) =>
+      prev.includes(title) ? prev.filter((s) => s !== title) : [...prev, title]
+    );
+  };
+
+  const whatsappDigits =
+    settings.whatsappNumber.replace(/\D/g, "") || "919000000000";
+  const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+    `Hello ${settings.agencyName}, I would like a free consultation regarding: ${
+      selectedServices.join(", ") || "Digital Services"
+    }.`
+  )}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
-    setError("");
+    setErrorMsg("");
 
+    if (selectedServices.length === 0) {
+      setErrorMsg("Please select at least one required service.");
+      return;
+    }
+
+    setSubmitting(true);
     try {
       const res = await fetch("/api/enquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          fullName,
+          phone,
+          email,
+          company,
+          businessCategory,
+          services: selectedServices,
+          service: selectedServices.join(", "),
+          budget,
+          description,
+          website: websiteHoneypot,
+        }),
       });
-      const data = await res.json();
+      const json = await res.json();
       if (!res.ok) {
-        setError(data.error || "Please review your enquiry details.");
-        return;
+        setErrorMsg(json.error || "Unable to submit enquiry.");
+      } else {
+        setSubmitted(true);
       }
-      setSubmitted(true);
-      setForm({
-        fullName: "",
-        phone: "",
-        email: "",
-        company: "",
-        service: services[0]?.title || "Website Design & Development",
-        budget: BUDGET_RANGES[1],
-        description: "",
-        website: "",
-      });
     } catch {
-      setError("Network error while sending enquiry. Please try again.");
+      setErrorMsg("Network error while submitting enquiry. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const whatsappUrl = `https://wa.me/${settings.whatsappNumber.replace(
-    /[^\d]/g,
-    ""
-  )}?text=${encodeURIComponent(
-    `Hello ${settings.agencyName}, I would like to discuss a new digital project.`
-  )}`;
-
   return (
     <section
       id="contact-section"
-      className="bg-[#111111] text-white py-20 sm:py-28 relative overflow-hidden"
+      ref={sectionRef}
+      data-nav-theme="dark"
+      className="relative overflow-hidden bg-navy-cinema py-24 sm:py-32 text-white"
     >
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          {/* Left Bold Orange & Black Column */}
-          <div className="lg:col-span-5 flex flex-col justify-between bg-[#FF5C00] p-8 sm:p-10 text-[#111111]">
-            <div className="space-y-6">
-              <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-[#111111]">
-                07 / START A CONVERSATION
-              </p>
-              <SplitTextReveal
-                text="LET'S BUILD SOMETHING EXTRAORDINARY."
-                as="h2"
-                className="font-display text-5xl sm:text-6xl xl:text-[4.25rem] leading-[0.9] text-[#111111]"
-              />
-              <p className="text-sm sm:text-base font-medium leading-relaxed text-[#111111]/85">
-                Tell us about your product vision, timeline, and goals. A
-                senior creative director and technical architect will respond
-                within one business day.
-              </p>
+      {/* Background atmospheric glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 h-[540px] w-[540px] rounded-full bg-[#4868FF]/20 blur-[140px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-10 right-[-10%] h-[420px] w-[420px] rounded-full bg-[#FFE2B5]/12 blur-[120px]"
+      />
+
+      <div className="relative z-10 mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 space-y-16">
+        {/* Top Glowing Circular Ring + Final Cinematic CTA */}
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-6 space-y-6">
+            <span className="inline-block rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FFE2B5]">
+              Start Your Next Chapter
+            </span>
+
+            <h2 className="font-display text-4xl sm:text-6xl lg:text-[4.2rem] font-light tracking-[-0.035em] leading-[1.02]">
+              Your Next Big Idea{" "}
+              <span className="font-medium text-gradient-champagne">
+                Starts Here.
+              </span>
+            </h2>
+
+            <p className="text-lg sm:text-xl text-[#C5C7D0]">
+              Let&apos;s build something extraordinary together.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <MagneticButton
+                href="#enquiry-form"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-[#080C26] transition-colors hover:bg-[#FFE2B5]"
+              >
+                <span>Get a Free Consultation</span>
+              </MagneticButton>
+
+              <MagneticButton
+                href={whatsappUrl}
+                external
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-[#4868FF]"
+              >
+                <MessageCircle className="h-4 w-4 text-[#FFE2B5]" />
+                <span>Contact Us on WhatsApp</span>
+              </MagneticButton>
             </div>
 
-            <div className="mt-10 space-y-5 border-t border-[#111111]/20 pt-8 text-sm">
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between bg-[#111111] px-5 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-white hover:text-[#111111]"
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <MessageCircle className="h-4 w-4 text-[#FF5C00]" />
-                  <span>Chat on WhatsApp</span>
-                </span>
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 text-xs text-[#C5C7D0]">
+              <div className="rounded-2xl glass-dark p-4 space-y-1">
+                <MapPin className="h-4 w-4 text-[#FFE2B5]" />
+                <div className="font-semibold text-white">Location</div>
+                <p>
+                  {settings.officeAddress}, {settings.city}, {settings.state},{" "}
+                  {settings.country}
+                </p>
+              </div>
 
-              <div className="space-y-2.5 font-semibold">
-                <a
-                  href={`mailto:${settings.contactEmail}`}
-                  className="flex items-center gap-3 hover:underline"
-                >
-                  <Mail className="h-4 w-4" />
-                  <span>{settings.contactEmail}</span>
-                </a>
+              <div className="rounded-2xl glass-dark p-4 space-y-1">
+                <Phone className="h-4 w-4 text-[#4868FF]" />
+                <div className="font-semibold text-white">Phone</div>
                 <a
                   href={`tel:${settings.phone}`}
-                  className="flex items-center gap-3 hover:underline"
+                  className="hover:text-white block"
                 >
-                  <Phone className="h-4 w-4" />
-                  <span>{settings.phone}</span>
+                  {settings.phone}
                 </a>
-                <div className="flex items-start gap-3">
-                  <MapPin className="h-4 w-4 mt-0.5 shrink-0" />
-                  <span>
-                    {settings.officeAddress}, {settings.city},{" "}
-                    {settings.country}
-                  </span>
-                </div>
+              </div>
+
+              <div className="rounded-2xl glass-dark p-4 space-y-1">
+                <Mail className="h-4 w-4 text-[#F5D6C4]" />
+                <div className="font-semibold text-white">Email</div>
+                <a
+                  href={`mailto:${settings.contactEmail}`}
+                  className="hover:text-white block break-all"
+                >
+                  {settings.contactEmail}
+                </a>
               </div>
             </div>
           </div>
 
-          {/* Right Functional Enquiry Form */}
-          <div className="lg:col-span-7 bg-[#191919] border border-white/10 p-7 sm:p-10 lg:p-12">
-            {submitted ? (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex min-h-[460px] flex-col items-start justify-center space-y-6"
-              >
-                <div className="flex h-16 w-16 items-center justify-center bg-[#FF5C00] text-white">
-                  <CheckCircle2 className="h-8 w-8" />
-                </div>
-                <h3 className="font-display text-4xl sm:text-5xl text-white">
-                  ENQUIRY RECEIVED
-                </h3>
-                <p className="max-w-lg text-base leading-relaxed text-[#AAAAAA]">
-                  Thank you for reaching out to {settings.agencyName}. Your
-                  project brief has been logged in our studio pipeline and our
-                  leadership team will follow up shortly.
-                </p>
+          {/* 3D Glowing Ring & Reflection */}
+          <div className="lg:col-span-6">
+            <ServiceShowcaseStage
+              variant="ring"
+              scrollProgress={scrollProgress}
+              theme="dark"
+              className="h-[340px] sm:h-[420px] lg:h-[460px]"
+            />
+          </div>
+        </div>
+
+        {/* Project Enquiry Form */}
+        <div
+          id="enquiry-form"
+          className="rounded-[2.25rem] glass-dark p-6 sm:p-10 lg:p-12"
+        >
+          {submitted ? (
+            <div className="py-10 text-center space-y-4">
+              <CheckCircle2 className="mx-auto h-12 w-12 text-[#FFE2B5]" />
+              <h3 className="font-display text-3xl font-medium text-white">
+                Enquiry Received
+              </h3>
+              <p className="mx-auto max-w-lg text-sm text-[#C5C7D0]">
+                Thank you, {fullName}. Your project brief has been saved
+                securely for our {settings.city} team. You can also continue the
+                conversation immediately on WhatsApp.
+              </p>
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-semibold text-[#080C26]"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Continue on WhatsApp</span>
+                </a>
                 <button
                   type="button"
-                  onClick={() => setSubmitted(false)}
-                  className="border border-white/25 px-6 py-3 text-xs font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-[#FF5C00] hover:bg-[#FF5C00]"
+                  onClick={() => {
+                    setSubmitted(false);
+                    setDescription("");
+                  }}
+                  className="rounded-full border border-white/20 px-6 py-3 text-xs font-medium text-white hover:bg-white/10"
                 >
-                  Send Another Enquiry
+                  Submit Another Enquiry
                 </button>
-              </motion.div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-                {/* Honeypot anti-spam field */}
-                <input
-                  type="text"
-                  name="website"
-                  value={form.website}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, website: e.target.value }))
-                  }
-                  tabIndex={-1}
-                  autoComplete="off"
-                  className="hidden"
-                  aria-hidden="true"
-                />
-
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <label className="block space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
-                      Full Name *
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={form.fullName}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, fullName: e.target.value }))
-                      }
-                      placeholder="Alex Rivera"
-                      className="w-full border border-white/15 bg-[#111111] px-4 py-3.5 text-sm text-white placeholder:text-white/30 focus:border-[#FF5C00] focus:outline-none"
-                    />
-                  </label>
-
-                  <label className="block space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
-                      Phone Number *
-                    </span>
-                    <input
-                      type="tel"
-                      required
-                      value={form.phone}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, phone: e.target.value }))
-                      }
-                      placeholder="+1 (415) 555-0192"
-                      className="w-full border border-white/15 bg-[#111111] px-4 py-3.5 text-sm text-white placeholder:text-white/30 focus:border-[#FF5C00] focus:outline-none"
-                    />
-                  </label>
-
-                  <label className="block space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
-                      Email Address *
-                    </span>
-                    <input
-                      type="email"
-                      required
-                      value={form.email}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, email: e.target.value }))
-                      }
-                      placeholder="alex@company.com"
-                      className="w-full border border-white/15 bg-[#111111] px-4 py-3.5 text-sm text-white placeholder:text-white/30 focus:border-[#FF5C00] focus:outline-none"
-                    />
-                  </label>
-
-                  <label className="block space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
-                      Company Name
-                    </span>
-                    <input
-                      type="text"
-                      value={form.company}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, company: e.target.value }))
-                      }
-                      placeholder="Acme Labs"
-                      className="w-full border border-white/15 bg-[#111111] px-4 py-3.5 text-sm text-white placeholder:text-white/30 focus:border-[#FF5C00] focus:outline-none"
-                    />
-                  </label>
-
-                  <label className="block space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
-                      Required Service *
-                    </span>
-                    <select
-                      value={form.service}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, service: e.target.value }))
-                      }
-                      className="w-full border border-white/15 bg-[#111111] px-4 py-3.5 text-sm text-white focus:border-[#FF5C00] focus:outline-none"
-                    >
-                      {services.map((s) => (
-                        <option key={s.id} value={s.title}>
-                          {s.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="block space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
-                      Project Budget *
-                    </span>
-                    <select
-                      value={form.budget}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, budget: e.target.value }))
-                      }
-                      className="w-full border border-white/15 bg-[#111111] px-4 py-3.5 text-sm text-white focus:border-[#FF5C00] focus:outline-none"
-                    >
-                      {BUDGET_RANGES.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-white/10 pb-5">
+                <div>
+                  <h3 className="font-display text-2xl sm:text-3xl font-light text-white">
+                    Project Enquiry Brief
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#C5C7D0]">
+                    Select one or multiple services and share your goals.
+                  </p>
                 </div>
+                <span className="text-[11px] uppercase tracking-[0.2em] text-[#FFE2B5]">
+                  WEBTEAMSERVICES · {settings.city}
+                </span>
+              </div>
 
-                <label className="block space-y-2">
-                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
-                    Project Description *
-                  </span>
-                  <textarea
+              {/* Honeypot field */}
+              <input
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={websiteHoneypot}
+                onChange={(e) => setWebsiteHoneypot(e.target.value)}
+                className="hidden"
+                aria-hidden="true"
+              />
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <label className="space-y-2 text-xs font-medium text-[#C5C7D0]">
+                  <span>Full Name *</span>
+                  <input
                     required
-                    rows={4}
-                    value={form.description}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, description: e.target.value }))
-                    }
-                    placeholder="Share your goals, target launch window, and any reference links..."
-                    className="w-full border border-white/15 bg-[#111111] px-4 py-3.5 text-sm text-white placeholder:text-white/30 focus:border-[#FF5C00] focus:outline-none"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Your full name"
+                    className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#4868FF] focus:outline-none"
                   />
                 </label>
 
-                {error ? (
-                  <p className="border-l-2 border-[#FF5C00] bg-[#FF5C00]/10 px-4 py-3 text-xs font-semibold text-[#FF5C00]">
-                    {error}
-                  </p>
-                ) : null}
+                <label className="space-y-2 text-xs font-medium text-[#C5C7D0]">
+                  <span>Phone Number *</span>
+                  <input
+                    required
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 90000 00000"
+                    className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#4868FF] focus:outline-none"
+                  />
+                </label>
 
+                <label className="space-y-2 text-xs font-medium text-[#C5C7D0]">
+                  <span>Email Address *</span>
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#4868FF] focus:outline-none"
+                  />
+                </label>
+
+                <label className="space-y-2 text-xs font-medium text-[#C5C7D0]">
+                  <span>Company Name</span>
+                  <input
+                    type="text"
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    placeholder="Organization or brand name"
+                    className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#4868FF] focus:outline-none"
+                  />
+                </label>
+
+                <label className="space-y-2 text-xs font-medium text-[#C5C7D0]">
+                  <span>Business Category</span>
+                  <select
+                    value={businessCategory}
+                    onChange={(e) => setBusinessCategory(e.target.value)}
+                    className="w-full rounded-2xl border border-white/15 bg-[#0F1436] px-4 py-3 text-sm text-white focus:border-[#4868FF] focus:outline-none"
+                  >
+                    {BUSINESS_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-2 text-xs font-medium text-[#C5C7D0]">
+                  <span>Estimated Budget *</span>
+                  <select
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    className="w-full rounded-2xl border border-white/15 bg-[#0F1436] px-4 py-3 text-sm text-white focus:border-[#4868FF] focus:outline-none"
+                  >
+                    {BUDGET_RANGES.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {/* Multi-Select Required Services */}
+              <div className="space-y-2.5">
+                <span className="block text-xs font-medium text-[#C5C7D0]">
+                  Required Services * (Select one or more)
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {defaultServiceList.map((title) => {
+                    const checked = selectedServices.includes(title);
+                    return (
+                      <button
+                        key={title}
+                        type="button"
+                        onClick={() => toggleService(title)}
+                        className={`rounded-full px-4 py-2 text-xs font-medium transition-all ${
+                          checked
+                            ? "bg-white text-[#080C26] shadow-md"
+                            : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/10"
+                        }`}
+                      >
+                        {checked ? "✓ " : "+ "}
+                        {title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <label className="block space-y-2 text-xs font-medium text-[#C5C7D0]">
+                <span>Project Description *</span>
+                <textarea
+                  required
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Share your objectives, features, timeline, or languages (e.g., Telugu, Hindi, English for AI videos)..."
+                  className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#4868FF] focus:outline-none"
+                />
+              </label>
+
+              {errorMsg ? (
+                <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-4 py-2.5 text-xs text-red-200">
+                  {errorMsg}
+                </p>
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex w-full sm:w-auto items-center justify-center gap-3 bg-[#FF5C00] px-8 py-4 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-white hover:text-[#111111] disabled:opacity-50"
+                  className="inline-flex items-center gap-2.5 rounded-full bg-white px-8 py-4 text-sm font-semibold text-[#080C26] transition-colors hover:bg-[#FFE2B5] disabled:opacity-50"
                 >
+                  <Send className="h-4 w-4" />
                   <span>
-                    {submitting ? "Sending Brief..." : "Submit Project Enquiry"}
+                    {submitting ? "Sending Enquiry..." : "Submit Project Enquiry"}
                   </span>
-                  <ArrowUpRight className="h-4 w-4" />
                 </button>
-              </form>
-            )}
-          </div>
+
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-xs font-medium text-[#FFE2B5] hover:underline"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Or send brief directly on WhatsApp</span>
+                </a>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </section>

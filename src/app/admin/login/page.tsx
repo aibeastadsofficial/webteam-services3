@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowUpRight, Lock } from "lucide-react";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@webteam.studio");
+  const [email, setEmail] = useState("admin@webteamservices.example");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,37 +38,38 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#111111] text-white flex flex-col justify-between p-6 sm:p-12 swiss-grid-dark">
+    <div className="min-h-screen bg-navy-cinema text-white flex flex-col justify-between p-6 sm:p-12">
       <div className="flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#AAAAAA] hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#C5C7D0] hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Website</span>
         </Link>
-        <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-          Studio Console
+        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#FFE2B5]">
+          WEBTEAMSERVICES Admin
         </span>
       </div>
 
-      <div className="mx-auto w-full max-w-md border border-white/15 bg-[#191919] p-8 sm:p-10 space-y-8">
+      <div className="mx-auto w-full max-w-md rounded-3xl glass-dark p-8 sm:p-10 space-y-8">
         <div className="space-y-2">
-          <div className="flex h-11 w-11 items-center justify-center bg-[#FF5C00] text-white">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4868FF] to-[#5145CD] text-white">
             <Lock className="h-5 w-5" />
           </div>
-          <h1 className="font-display text-4xl sm:text-5xl text-white pt-2">
-            ADMIN ACCESS
+          <h1 className="font-display text-3xl sm:text-4xl font-light text-white pt-2">
+            Admin Console
           </h1>
-          <p className="text-xs leading-relaxed text-[#AAAAAA]">
-            Sign in to manage website content, services, projects,
-            testimonials, statistics, media assets, SEO, and client enquiries.
+          <p className="text-xs leading-relaxed text-[#C5C7D0]">
+            Manage website content, services, portfolio projects, AI video
+            galleries, client enquiries, testimonials, SEO, and contact
+            settings.
           </p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-5">
           <label className="block space-y-2">
-            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
+            <span className="text-xs font-medium text-[#C5C7D0]">
               Admin Email
             </span>
             <input
@@ -76,26 +77,24 @@ export default function AdminLoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-white/15 bg-[#111111] px-4 py-3 text-sm text-white focus:border-[#FF5C00] focus:outline-none"
+              className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white focus:border-[#4868FF] focus:outline-none"
             />
           </label>
 
           <label className="block space-y-2">
-            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#AAAAAA]">
-              Password
-            </span>
+            <span className="text-xs font-medium text-[#C5C7D0]">Password</span>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter admin password"
-              className="w-full border border-white/15 bg-[#111111] px-4 py-3 text-sm text-white focus:border-[#FF5C00] focus:outline-none"
+              className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white focus:border-[#4868FF] focus:outline-none"
             />
           </label>
 
           {error ? (
-            <p className="border-l-2 border-[#FF5C00] bg-[#FF5C00]/10 px-3 py-2 text-xs font-semibold text-[#FF5C00]">
+            <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-xs text-red-200">
               {error}
             </p>
           ) : null}
@@ -103,22 +102,23 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 bg-[#FF5C00] px-6 py-3.5 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-white hover:text-[#111111] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-[#080C26] transition-colors hover:bg-[#FFE2B5] disabled:opacity-50"
           >
-            <span>{loading ? "Authenticating..." : "Sign In"}</span>
+            <span>{loading ? "Signing In..." : "Sign In"}</span>
             <ArrowUpRight className="h-4 w-4" />
           </button>
         </form>
 
-        <div className="border-t border-white/10 pt-4 text-[11px] text-[#AAAAAA] leading-relaxed">
-          Default development credentials are configured in{" "}
-          <code className="text-white">.env.example</code> (`ADMIN_EMAIL` /
-          `ADMIN_PASSWORD`). Set strong secrets in `.env.local` before
+        <div className="border-t border-white/10 pt-4 text-[11px] text-[#C5C7D0] leading-relaxed">
+          Configure <code className="text-white">ADMIN_EMAIL</code>,{" "}
+          <code className="text-white">ADMIN_PASSWORD</code>, and{" "}
+          <code className="text-white">JWT_SECRET</code> in{" "}
+          <code className="text-white">.env.local</code> before production
           deployment.
         </div>
       </div>
 
-      <div className="text-center text-xs text-[#AAAAAA]">
+      <div className="text-center text-xs text-[#C5C7D0]">
         Protected by HTTP-only signed JWT sessions.
       </div>
     </div>

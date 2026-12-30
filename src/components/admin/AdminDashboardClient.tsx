@@ -9,6 +9,7 @@ import {
   Check,
   ExternalLink,
   FileText,
+  Film,
   Globe,
   Image as ImageIcon,
   Inbox,
@@ -21,8 +22,8 @@ import {
   Upload,
 } from "lucide-react";
 import type {
+  AIVideoItem,
   AgencySnapshot,
-  CardTheme,
   CompanyStat,
   EnquiryItem,
   EnquiryStatus,
@@ -31,6 +32,7 @@ import type {
   ProjectCategory,
   ProjectItem,
   ServiceItem,
+  ServiceTheme,
   SiteSettings,
   TestimonialItem,
 } from "@/types/agency";
@@ -39,6 +41,7 @@ type AdminTab =
   | "enquiries"
   | "services"
   | "projects"
+  | "ai-videos"
   | "testimonials"
   | "stats"
   | "media"
@@ -52,12 +55,39 @@ const TABS: {
 }[] = [
   { id: "enquiries", label: "Enquiries", icon: Inbox },
   { id: "services", label: "Services", icon: Layers },
-  { id: "projects", label: "Projects", icon: Briefcase },
+  { id: "projects", label: "Portfolio", icon: Briefcase },
+  { id: "ai-videos", label: "AI Videos", icon: Film },
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
   { id: "stats", label: "Statistics", icon: BarChart3 },
   { id: "media", label: "Media Library", icon: ImageIcon },
   { id: "content", label: "Pages & SEO", icon: FileText },
-  { id: "settings", label: "Contact & Socials", icon: Globe },
+  { id: "settings", label: "Company & Socials", icon: Globe },
+];
+
+const ENQUIRY_STATUSES: { value: EnquiryStatus; label: string }[] = [
+  { value: "new", label: "New" },
+  { value: "contacted", label: "Contacted" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "converted", label: "Converted" },
+  { value: "closed", label: "Closed" },
+];
+
+const PROJECT_CATEGORIES: ProjectCategory[] = [
+  "Website Development",
+  "Mobile App",
+  "Software Dashboard",
+  "AI Video",
+  "E-commerce",
+  "Digital Marketing",
+];
+
+const SERVICE_THEMES: ServiceTheme[] = [
+  "pearl",
+  "lavender",
+  "peach",
+  "navy",
+  "indigo",
+  "purple",
 ];
 
 export function AdminDashboardClient({
@@ -83,6 +113,9 @@ export function AdminDashboardClient({
   const [projects, setProjects] = useState<ProjectItem[]>(
     initialSnapshot.projects
   );
+  const [aiVideos, setAIVideos] = useState<AIVideoItem[]>(
+    initialSnapshot.aiVideos || []
+  );
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>(
     initialSnapshot.testimonials
   );
@@ -92,19 +125,19 @@ export function AdminDashboardClient({
 
   const [statusFilter, setStatusFilter] = useState<"all" | EnquiryStatus>("all");
 
-  // Active editor states
   const [editingService, setEditingService] = useState<ServiceItem | null>(
     null
   );
   const [editingProject, setEditingProject] = useState<ProjectItem | null>(
     null
   );
+  const [editingVideo, setEditingVideo] = useState<AIVideoItem | null>(null);
   const [editingTestimonial, setEditingTestimonial] =
     useState<TestimonialItem | null>(null);
   const [editingStat, setEditingStat] = useState<CompanyStat | null>(null);
 
   const [uploadTitle, setUploadTitle] = useState("");
-  const [uploadCategory, setUploadCategory] = useState("Projects");
+  const [uploadCategory, setUploadCategory] = useState("Portfolio");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [externalUrl, setExternalUrl] = useState("");
 
@@ -173,9 +206,10 @@ export function AdminDashboardClient({
   };
 
   const removeService = async (id: string) => {
-    const res = await fetch(`/api/admin/services?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
+    const res = await fetch(
+      `/api/admin/services?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
     if (res.ok) {
       setServices((prev) => prev.filter((s) => s.id !== id));
       notify("Service deleted");
@@ -207,12 +241,47 @@ export function AdminDashboardClient({
   };
 
   const removeProject = async (id: string) => {
-    const res = await fetch(`/api/admin/projects?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
+    const res = await fetch(
+      `/api/admin/projects?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
     if (res.ok) {
       setProjects((prev) => prev.filter((p) => p.id !== id));
       notify("Project deleted");
+    }
+  };
+
+  // --- AI VIDEOS ---
+  const saveVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingVideo) return;
+    const res = await fetch("/api/admin/videos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editingVideo),
+    });
+    if (res.ok) {
+      const { aiVideo } = await res.json();
+      setAIVideos((prev) => {
+        const exists = prev.some((v) => v.id === aiVideo.id);
+        return exists
+          ? prev.map((v) => (v.id === aiVideo.id ? aiVideo : v))
+          : [...prev, aiVideo];
+      });
+      setEditingVideo(null);
+      notify("AI Video item saved");
+    } else {
+      notify("Error saving AI video");
+    }
+  };
+
+  const removeVideo = async (id: string) => {
+    const res = await fetch(`/api/admin/videos?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setAIVideos((prev) => prev.filter((v) => v.id !== id));
+      notify("AI Video deleted");
     }
   };
 
@@ -295,9 +364,9 @@ export function AdminDashboardClient({
         setMedia((prev) => [asset, ...prev]);
         setUploadTitle("");
         setUploadFile(null);
-        notify("Media file uploaded");
+        notify("Media uploaded");
       } else {
-        notify("Upload failed — check file type/size");
+        notify("Upload failed");
       }
       return;
     }
@@ -319,9 +388,9 @@ export function AdminDashboardClient({
       if (res.ok) {
         const { asset } = await res.json();
         setMedia((prev) => [asset, ...prev]);
-        setUploadTitle("");
         setExternalUrl("");
-        notify("Media URL registered");
+        setUploadTitle("");
+        notify("External asset registered");
       }
     }
   };
@@ -332,11 +401,24 @@ export function AdminDashboardClient({
     });
     if (res.ok) {
       setMedia((prev) => prev.filter((m) => m.id !== id));
-      notify("Media deleted");
+      notify("Media removed");
     }
   };
 
-  // --- SETTINGS & PAGES ---
+  // --- PAGES & SETTINGS ---
+  const savePage = async (page: PageContent) => {
+    const res = await fetch("/api/admin/pages", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(page),
+    });
+    if (res.ok) {
+      const { page: saved } = await res.json();
+      setPages((prev) => prev.map((p) => (p.slug === saved.slug ? saved : p)));
+      notify(`Updated "${saved.title}" SEO & copy`);
+    }
+  };
+
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await fetch("/api/admin/settings", {
@@ -345,26 +427,11 @@ export function AdminDashboardClient({
       body: JSON.stringify(settings),
     });
     if (res.ok) {
-      const data = await res.json();
-      setSettings(data.settings);
-      notify("Site settings & SEO updated");
+      const { settings: saved } = await res.json();
+      setSettings(saved);
+      notify("Company settings saved");
     } else {
-      notify("Failed to save settings");
-    }
-  };
-
-  const saveAboutPage = async (page: PageContent) => {
-    const res = await fetch("/api/admin/pages", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(page),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setPages((prev) =>
-        prev.map((p) => (p.slug === data.page.slug ? data.page : p))
-      );
-      notify("Page content saved");
+      notify("Failed to save settings — check email/fields");
     }
   };
 
@@ -373,752 +440,958 @@ export function AdminDashboardClient({
       ? enquiries
       : enquiries.filter((e) => e.status === statusFilter);
 
-  const aboutPage = pages.find((p) => p.slug === "about") || pages[0];
-
   return (
-    <div className="min-h-screen bg-[#111111] text-white flex flex-col lg:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full lg:w-72 shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 bg-[#151518] p-6 flex flex-col justify-between">
-        <div className="space-y-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-display text-3xl text-white flex items-center gap-2">
-                <span>{settings.agencyName}</span>
-                <span className="h-2.5 w-2.5 bg-[#FF5C00]" />
-              </div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#AAAAAA]">
-                Studio CMS Console
-              </p>
-            </div>
+    <div className="min-h-screen bg-[#F8F7FA] text-[#17171C]">
+      {/* Top Admin Header */}
+      <header className="sticky top-0 z-40 border-b border-[#17171C]/10 bg-[#080C26] text-white">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <div className="flex items-center gap-3">
+            <span className="font-display text-xl font-semibold tracking-tight text-white">
+              {settings.agencyName}
+            </span>
+            <span className="rounded-full bg-[#4868FF]/25 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#FFE2B5]">
+              Admin CMS
+            </span>
+            <span className="hidden md:inline text-xs text-[#C5C7D0]">
+              {adminEmail}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
             <Link
               href="/"
               target="_blank"
-              title="View live website"
-              className="flex h-9 w-9 items-center justify-center border border-white/15 text-[#AAAAAA] hover:border-[#FF5C00] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-white hover:bg-white hover:text-[#080C26]"
             >
-              <ExternalLink className="h-4 w-4" />
+              <span>View Site</span>
+              <ExternalLink className="h-3.5 w-3.5" />
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-xs font-medium text-white hover:bg-[#5145CD]"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Logout</span>
+            </button>
           </div>
+        </div>
+      </header>
 
-          <nav className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-1.5">
-            {TABS.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
+      {toast ? (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-[#080C26] px-5 py-3 text-xs font-semibold text-white shadow-xl border border-[#4868FF]/50">
+          <Check className="h-4 w-4 text-[#FFE2B5]" />
+          <span>{toast}</span>
+        </div>
+      ) : null}
+
+      <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:grid lg:grid-cols-12 lg:gap-8">
+        {/* Sidebar */}
+        <aside className="mb-8 lg:col-span-3 lg:mb-0">
+          <nav className="flex flex-wrap gap-2 lg:flex-col rounded-3xl bg-white p-3 border border-[#17171C]/10 shadow-sm">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
               return (
                 <button
-                  key={item.id}
+                  key={t.id}
                   type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-3 px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] transition-colors text-left ${
+                  onClick={() => setTab(t.id)}
+                  className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs font-semibold transition-colors ${
                     active
-                      ? "bg-[#FF5C00] text-white"
-                      : "text-[#AAAAAA] hover:bg-white/5 hover:text-white"
+                      ? "bg-[#080C26] text-white"
+                      : "text-[#17171C]/80 hover:bg-[#E5E0F2]/50"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4" />
+                    <span>{t.label}</span>
+                  </span>
+                  {t.id === "enquiries" ? (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] ${
+                        active
+                          ? "bg-[#4868FF] text-white"
+                          : "bg-[#E5E0F2] text-[#5145CD]"
+                      }`}
+                    >
+                      {enquiries.length}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
           </nav>
-        </div>
+        </aside>
 
-        <div className="mt-8 border-t border-white/10 pt-5 space-y-3">
-          <div className="text-xs text-[#AAAAAA] truncate">{adminEmail}</div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 border border-white/15 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-white hover:border-[#FF5C00] hover:text-[#FF5C00]"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </aside>
+        {/* Main Panel */}
+        <main className="lg:col-span-9 space-y-6">
+          {/* 1. ENQUIRIES */}
+          {tab === "enquiries" ? (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-white p-6 border border-[#17171C]/10">
+                <div>
+                  <h1 className="font-display text-2xl font-medium">
+                    Client Enquiries
+                  </h1>
+                  <p className="text-xs text-[#17171C]/65">
+                    Statuses: New, Contacted, In Progress, Converted, Closed.
+                  </p>
+                </div>
 
-      {/* Main Workspace */}
-      <main className="flex-1 p-6 sm:p-10 lg:p-12 overflow-y-auto">
-        {toast ? (
-          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-[#FF5C00] px-5 py-3 text-xs font-bold uppercase tracking-widest text-white shadow-xl">
-            <Check className="h-4 w-4" />
-            <span>{toast}</span>
-          </div>
-        ) : null}
-
-        {/* ENQUIRIES TAB */}
-        {tab === "enquiries" ? (
-          <div className="space-y-8">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-white/10 pb-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                  LEAD PIPELINE
-                </p>
-                <h1 className="font-display text-4xl sm:text-5xl text-white">
-                  CLIENT ENQUIRIES ({enquiries.length})
-                </h1>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {(["all", "new", "in_review", "contacted", "archived"] as const).map(
-                  (st) => (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("all")}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                      statusFilter === "all"
+                        ? "bg-[#080C26] text-white"
+                        : "bg-[#F8F7FA] text-[#17171C]/75"
+                    }`}
+                  >
+                    All
+                  </button>
+                  {ENQUIRY_STATUSES.map((st) => (
                     <button
-                      key={st}
+                      key={st.value}
                       type="button"
-                      onClick={() => setStatusFilter(st)}
-                      className={`px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider ${
-                        statusFilter === st
-                          ? "bg-[#FF5C00] text-white"
-                          : "bg-[#191919] text-[#AAAAAA] hover:text-white"
+                      onClick={() => setStatusFilter(st.value)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                        statusFilter === st.value
+                          ? "bg-[#080C26] text-white"
+                          : "bg-[#F8F7FA] text-[#17171C]/75"
                       }`}
                     >
-                      {st.replace("_", " ")}
+                      {st.label}
                     </button>
-                  )
-                )}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {filteredEnquiries.length === 0 ? (
-              <div className="border border-white/10 bg-[#191919] p-10 text-center text-sm text-[#AAAAAA]">
-                No enquiries in this status yet. Submissions from the public
-                Contact form appear here automatically.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {filteredEnquiries.map((enq) => (
-                  <div
-                    key={enq.id}
-                    className="border border-white/10 bg-[#191919] p-6 space-y-4"
-                  >
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <h3 className="font-display text-2xl text-white">
-                            {enq.fullName}
-                          </h3>
-                          <span className="bg-[#FF5C00]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#FF5C00]">
-                            {enq.service}
-                          </span>
-                          <span className="bg-[#009FE3]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#009FE3]">
-                            {enq.budget}
-                          </span>
+              {filteredEnquiries.length === 0 ? (
+                <div className="rounded-3xl bg-white p-12 text-center text-sm text-[#17171C]/60 border border-[#17171C]/10">
+                  No enquiries in this status filter yet.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredEnquiries.map((enq) => (
+                    <div
+                      key={enq.id}
+                      className="rounded-3xl bg-white p-6 border border-[#17171C]/10 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#17171C]/10 pb-4">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="font-display text-xl font-medium">
+                              {enq.fullName}
+                            </h2>
+                            {enq.company ? (
+                              <span className="rounded-full bg-[#E5E0F2] px-2.5 py-0.5 text-[11px] font-medium text-[#5145CD]">
+                                {enq.company}
+                              </span>
+                            ) : null}
+                            {enq.businessCategory ? (
+                              <span className="rounded-full bg-[#F5D6C4]/60 px-2.5 py-0.5 text-[11px] font-medium text-[#17171C]">
+                                {enq.businessCategory}
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-1 text-xs text-[#17171C]/70">
+                            {enq.email} · {enq.phone} ·{" "}
+                            {new Date(enq.createdAt).toLocaleString()}
+                          </p>
                         </div>
-                        <p className="mt-1 text-xs text-[#AAAAAA]">
-                          {enq.email} · {enq.phone}{" "}
-                          {enq.company ? `· ${enq.company}` : ""} ·{" "}
-                          {new Date(enq.createdAt).toLocaleString()}
-                        </p>
+
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={enq.status}
+                            onChange={(e) =>
+                              updateEnquiryRow(enq.id, {
+                                status: e.target.value as EnquiryStatus,
+                              })
+                            }
+                            className="rounded-full border border-[#17171C]/15 bg-[#F8F7FA] px-3.5 py-1.5 text-xs font-semibold"
+                          >
+                            {ENQUIRY_STATUSES.map((s) => (
+                              <option key={s.value} value={s.value}>
+                                {s.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => removeEnquiry(enq.id)}
+                            aria-label="Delete enquiry"
+                            className="rounded-full border border-[#17171C]/15 p-2 text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={enq.status}
-                          onChange={(e) =>
-                            updateEnquiryRow(enq.id, {
-                              status: e.target.value as EnquiryStatus,
-                            })
-                          }
-                          className="border border-white/15 bg-[#111111] px-3 py-2 text-xs font-bold uppercase text-white"
-                        >
-                          <option value="new">New</option>
-                          <option value="in_review">In Review</option>
-                          <option value="contacted">Contacted</option>
-                          <option value="archived">Archived</option>
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => removeEnquiry(enq.id)}
-                          aria-label="Delete enquiry"
-                          className="border border-white/15 p-2 text-[#AAAAAA] hover:border-red-500 hover:text-red-400"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                      <div className="flex flex-wrap gap-2 text-xs">
+                        <span className="rounded-full bg-[#080C26] px-3 py-1 text-white">
+                          Services: {enq.service}
+                        </span>
+                        <span className="rounded-full bg-[#E5E0F2] px-3 py-1 font-medium text-[#5145CD]">
+                          Budget: {enq.budget}
+                        </span>
+                      </div>
+
+                      <p className="rounded-2xl bg-[#F8F7FA] p-4 text-sm text-[#17171C]/85">
+                        {enq.description}
+                      </p>
+
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          defaultValue={enq.notes}
+                          placeholder="Internal follow-up notes..."
+                          onBlur={(e) => {
+                            if (e.target.value !== enq.notes) {
+                              updateEnquiryRow(enq.id, {
+                                notes: e.target.value,
+                              });
+                            }
+                          }}
+                          className="flex-1 rounded-2xl border border-[#17171C]/15 px-4 py-2.5 text-xs"
+                        />
                       </div>
                     </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
 
-                    <p className="border-l-2 border-[#FF5C00] pl-4 text-sm leading-relaxed text-white/85">
-                      {enq.description}
-                    </p>
+          {/* 2. SERVICES */}
+          {tab === "services" ? (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between rounded-3xl bg-white p-6 border border-[#17171C]/10">
+                <h1 className="font-display text-2xl font-medium">
+                  Services ({services.length})
+                </h1>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingService({
+                      id: "",
+                      slug: "new-service",
+                      number: `0${services.length + 1}`,
+                      title: "New Digital Service",
+                      headline: "Headline Goes Here.",
+                      shortDesc: "Concise service summary.",
+                      fullDesc:
+                        "Detailed description of architecture, workflow, and deliverables.",
+                      ctaLabel: "Explore Service",
+                      iconName: "Globe",
+                      colorTheme: "pearl",
+                      features: ["Capability 1", "Capability 2"],
+                      deliverables: ["Deliverable 1"],
+                      techStack: ["Next.js", "TypeScript"],
+                      timeline: "4–6 Weeks",
+                      startingPrice: "Custom Scope",
+                      sortOrder: services.length + 1,
+                      isFeatured: true,
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#5145CD]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Service</span>
+                </button>
+              </div>
+
+              {editingService ? (
+                <form
+                  onSubmit={saveService}
+                  className="rounded-3xl bg-white p-6 border border-[#5145CD] space-y-4"
+                >
+                  <h2 className="font-display text-xl font-medium">
+                    {editingService.id ? "Edit Service" : "Create Service"}
+                  </h2>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <input
+                      required
+                      value={editingService.title}
+                      onChange={(e) =>
+                        setEditingService({
+                          ...editingService,
+                          title: e.target.value,
+                        })
+                      }
+                      placeholder="Service Title"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingService.slug}
+                      onChange={(e) =>
+                        setEditingService({
+                          ...editingService,
+                          slug: e.target.value,
+                        })
+                      }
+                      placeholder="URL Slug"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <select
+                      value={editingService.colorTheme}
+                      onChange={(e) =>
+                        setEditingService({
+                          ...editingService,
+                          colorTheme: e.target.value as ServiceTheme,
+                        })
+                      }
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    >
+                      {SERVICE_THEMES.map((th) => (
+                        <option key={th} value={th}>
+                          Theme: {th}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    value={editingService.headline}
+                    onChange={(e) =>
+                      setEditingService({
+                        ...editingService,
+                        headline: e.target.value,
+                      })
+                    }
+                    placeholder="Hero Headline"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
+                  <textarea
+                    rows={2}
+                    required
+                    value={editingService.shortDesc}
+                    onChange={(e) =>
+                      setEditingService({
+                        ...editingService,
+                        shortDesc: e.target.value,
+                      })
+                    }
+                    placeholder="Short Description"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
+                  <textarea
+                    rows={3}
+                    required
+                    value={editingService.fullDesc}
+                    onChange={(e) =>
+                      setEditingService({
+                        ...editingService,
+                        fullDesc: e.target.value,
+                      })
+                    }
+                    placeholder="Full Description"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <input
+                      value={editingService.features.join(", ")}
+                      onChange={(e) =>
+                        setEditingService({
+                          ...editingService,
+                          features: e.target.value
+                            .split(",")
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        })
+                      }
+                      placeholder="Features (comma separated)"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      value={editingService.techStack.join(", ")}
+                      onChange={(e) =>
+                        setEditingService({
+                          ...editingService,
+                          techStack: e.target.value
+                            .split(",")
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        })
+                      }
+                      placeholder="Tech Stack (comma separated)"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                  </div>
+                  <div className="flex gap-3">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-6 py-2.5 text-xs font-semibold text-white"
+                    >
+                      <Save className="h-4 w-4" />
+                      <span>Save Service</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingService(null)}
+                      className="rounded-full border border-[#17171C]/15 px-5 py-2.5 text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {services.map((srv) => (
+                  <div
+                    key={srv.id}
+                    className="rounded-3xl bg-white p-5 border border-[#17171C]/10 flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <span className="text-[11px] font-semibold uppercase tracking-widest text-[#5145CD]">
+                        {srv.number} · {srv.colorTheme}
+                      </span>
+                      <h3 className="font-display text-xl font-medium mt-1">
+                        {srv.title}
+                      </h3>
+                      <p className="text-xs text-[#17171C]/70 mt-1">
+                        {srv.shortDesc}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingService(srv)}
+                        className="rounded-full border border-[#17171C]/15 px-4 py-1.5 text-xs font-semibold hover:bg-[#080C26] hover:text-white"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeService(srv.id)}
+                        className="rounded-full border border-red-200 px-4 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-        ) : null}
+            </div>
+          ) : null}
 
-        {/* SERVICES TAB */}
-        {tab === "services" ? (
-          <div className="space-y-8">
-            <div className="flex items-center justify-between border-b border-white/10 pb-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                  CAPABILITIES CMS
-                </p>
-                <h1 className="font-display text-4xl sm:text-5xl">
-                  SERVICES ({services.length})
+          {/* 3. PORTFOLIO PROJECTS */}
+          {tab === "projects" ? (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between rounded-3xl bg-white p-6 border border-[#17171C]/10">
+                <h1 className="font-display text-2xl font-medium">
+                  Portfolio Projects ({projects.length})
                 </h1>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setEditingService({
-                    id: "",
-                    slug: `service-${Date.now().toString().slice(-4)}`,
-                    title: "",
-                    shortDesc: "",
-                    fullDesc: "",
-                    iconName: "Globe",
-                    colorTheme: "black",
-                    features: ["Custom Architecture"],
-                    deliverables: ["Production Build"],
-                    techStack: ["Next.js", "TypeScript"],
-                    timeline: "4–8 Weeks",
-                    startingPrice: "$8,500",
-                    sortOrder: services.length + 1,
-                    isFeatured: true,
-                  })
-                }
-                className="inline-flex items-center gap-2 bg-[#FF5C00] px-5 py-3 text-xs font-bold uppercase tracking-widest text-white"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add Service</span>
-              </button>
-            </div>
-
-            {editingService ? (
-              <form
-                onSubmit={saveService}
-                className="border border-[#FF5C00] bg-[#191919] p-6 space-y-4"
-              >
-                <h2 className="font-display text-2xl">
-                  {editingService.id ? "EDIT SERVICE" : "NEW SERVICE"}
-                </h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <input
-                    required
-                    placeholder="Title"
-                    value={editingService.title}
-                    onChange={(e) =>
-                      setEditingService({
-                        ...editingService,
-                        title: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    required
-                    placeholder="Slug (e.g. ai-automation)"
-                    value={editingService.slug}
-                    onChange={(e) =>
-                      setEditingService({
-                        ...editingService,
-                        slug: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <select
-                    value={editingService.colorTheme}
-                    onChange={(e) =>
-                      setEditingService({
-                        ...editingService,
-                        colorTheme: e.target.value as CardTheme,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  >
-                    <option value="black">Black Card</option>
-                    <option value="white">White Card</option>
-                    <option value="orange">Orange Card</option>
-                    <option value="blue">Blue Card</option>
-                  </select>
-                  <input
-                    placeholder="Timeline (e.g. 4–8 Weeks)"
-                    value={editingService.timeline}
-                    onChange={(e) =>
-                      setEditingService({
-                        ...editingService,
-                        timeline: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    placeholder="Starting Price"
-                    value={editingService.startingPrice}
-                    onChange={(e) =>
-                      setEditingService({
-                        ...editingService,
-                        startingPrice: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    placeholder="Icon (Globe, Smartphone, Layers, Cpu...)"
-                    value={editingService.iconName}
-                    onChange={(e) =>
-                      setEditingService({
-                        ...editingService,
-                        iconName: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                </div>
-                <textarea
-                  required
-                  rows={2}
-                  placeholder="Short description"
-                  value={editingService.shortDesc}
-                  onChange={(e) =>
-                    setEditingService({
-                      ...editingService,
-                      shortDesc: e.target.value,
-                    })
-                  }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <textarea
-                  required
-                  rows={3}
-                  placeholder="Full description"
-                  value={editingService.fullDesc}
-                  onChange={(e) =>
-                    setEditingService({
-                      ...editingService,
-                      fullDesc: e.target.value,
-                    })
-                  }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <div className="flex gap-3">
-                  <button
-                    type="submit"
-                    className="bg-[#FF5C00] px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-                  >
-                    Save Service
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingService(null)}
-                    className="border border-white/20 px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : null}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {services.map((s) => (
-                <div
-                  key={s.id}
-                  className="flex items-start justify-between border border-white/10 bg-[#191919] p-5"
-                >
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#FF5C00]">
-                      {s.colorTheme} · {s.timeline} · {s.startingPrice}
-                    </span>
-                    <h3 className="font-display text-2xl">{s.title}</h3>
-                    <p className="text-xs text-[#AAAAAA] line-clamp-2">
-                      {s.shortDesc}
-                    </p>
-                  </div>
-                  <div className="flex gap-2 shrink-0 ml-4">
-                    <button
-                      type="button"
-                      onClick={() => setEditingService(s)}
-                      className="border border-white/15 px-3 py-1.5 text-xs font-bold uppercase hover:border-[#FF5C00]"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeService(s.id)}
-                      className="border border-white/15 p-1.5 text-[#AAAAAA] hover:text-red-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {/* PROJECTS TAB */}
-        {tab === "projects" ? (
-          <div className="space-y-8">
-            <div className="flex items-center justify-between border-b border-white/10 pb-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                  PORTFOLIO &amp; CASE STUDIES
-                </p>
-                <h1 className="font-display text-4xl sm:text-5xl">
-                  PROJECTS ({projects.length})
-                </h1>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setEditingProject({
-                    id: "",
-                    slug: `project-${Date.now().toString().slice(-4)}`,
-                    title: "",
-                    client: "",
-                    category: "SaaS Dashboard",
-                    year: "2026",
-                    shortDesc: "",
-                    challenge: "",
-                    solution: "",
-                    outcome: "",
-                    metrics: [{ label: "Impact", value: "+45%" }],
-                    imageUrl: "/images/project-fintech.svg",
-                    hoverVideoUrl: "",
-                    galleryImages: ["/images/project-fintech.svg"],
-                    beforeImageUrl: "",
-                    afterImageUrl: "",
-                    beforeLabel: "Before",
-                    afterLabel: "After",
-                    liveUrl: "",
-                    tags: ["Next.js", "3D"],
-                    isFeatured: true,
-                    sortOrder: projects.length + 1,
-                  })
-                }
-                className="inline-flex items-center gap-2 bg-[#FF5C00] px-5 py-3 text-xs font-bold uppercase tracking-widest text-white"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add Project</span>
-              </button>
-            </div>
-
-            {editingProject ? (
-              <form
-                onSubmit={saveProject}
-                className="border border-[#FF5C00] bg-[#191919] p-6 space-y-4"
-              >
-                <h2 className="font-display text-2xl">
-                  {editingProject.id ? "EDIT PROJECT" : "NEW PROJECT"}
-                </h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <input
-                    required
-                    placeholder="Title"
-                    value={editingProject.title}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        title: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    required
-                    placeholder="Slug"
-                    value={editingProject.slug}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        slug: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    required
-                    placeholder="Client Name"
-                    value={editingProject.client}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        client: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <select
-                    value={editingProject.category}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        category: e.target.value as ProjectCategory,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  >
-                    {[
-                      "E-commerce",
-                      "Creative Agency",
-                      "Mobile App",
-                      "Corporate",
-                      "Branding",
-                      "SaaS Dashboard",
-                      "3D Landing Page",
-                    ].map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    required
-                    placeholder="Year (e.g. 2026)"
-                    value={editingProject.year}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        year: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    required
-                    placeholder="Primary Image URL"
-                    value={editingProject.imageUrl}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        imageUrl: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    placeholder="Hover Video URL (optional .mp4/.webm)"
-                    value={editingProject.hoverVideoUrl}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        hoverVideoUrl: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    placeholder="Before Image URL (optional)"
-                    value={editingProject.beforeImageUrl}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        beforeImageUrl: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    placeholder="After Image URL (optional)"
-                    value={editingProject.afterImageUrl}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        afterImageUrl: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                </div>
-                <textarea
-                  required
-                  rows={2}
-                  placeholder="Short description (min 10 chars)"
-                  value={editingProject.shortDesc}
-                  onChange={(e) =>
+                <button
+                  type="button"
+                  onClick={() =>
                     setEditingProject({
-                      ...editingProject,
-                      shortDesc: e.target.value,
+                      id: "",
+                      slug: `project-${Date.now().toString().slice(-4)}`,
+                      title: "New Showcase Project",
+                      client: "WEBTEAMSERVICES Studio",
+                      category: "Website Development",
+                      year: "2026",
+                      isDemonstration: true,
+                      shortDesc: "Interactive project description.",
+                      challenge: "Client requirements and goals.",
+                      solution: "Design approach and technical architecture.",
+                      outcome: "Summary of launch or demonstration capability.",
+                      metrics: [],
+                      imageUrl: "/images/project-3d.svg",
+                      hoverVideoUrl: "",
+                      galleryImages: ["/images/project-3d.svg"],
+                      beforeImageUrl: "",
+                      afterImageUrl: "",
+                      beforeLabel: "Before",
+                      afterLabel: "After",
+                      liveUrl: "",
+                      tags: ["Next.js", "Three.js"],
+                      isFeatured: true,
+                      sortOrder: projects.length + 1,
                     })
                   }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="Challenge (min 10 chars)"
-                    value={editingProject.challenge}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        challenge: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="Solution (min 10 chars)"
-                    value={editingProject.solution}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        solution: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="Outcome (min 10 chars)"
-                    value={editingProject.outcome}
-                    onChange={(e) =>
-                      setEditingProject({
-                        ...editingProject,
-                        outcome: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    type="submit"
-                    className="bg-[#FF5C00] px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-                  >
-                    Save Project
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingProject(null)}
-                    className="border border-white/20 px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : null}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {projects.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between border border-white/10 bg-[#191919] p-4 gap-4"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#5145CD]"
                 >
-                  <div className="flex items-center gap-4 min-w-0">
+                  <Plus className="h-4 w-4" />
+                  <span>Add Project</span>
+                </button>
+              </div>
+
+              {editingProject ? (
+                <form
+                  onSubmit={saveProject}
+                  className="rounded-3xl bg-white p-6 border border-[#5145CD] space-y-4"
+                >
+                  <h2 className="font-display text-xl font-medium">
+                    {editingProject.id ? "Edit Project" : "New Project"}
+                  </h2>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <input
+                      required
+                      value={editingProject.title}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          title: e.target.value,
+                        })
+                      }
+                      placeholder="Project Title"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingProject.slug}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          slug: e.target.value,
+                        })
+                      }
+                      placeholder="Slug"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <select
+                      value={editingProject.category}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          category: e.target.value as ProjectCategory,
+                        })
+                      }
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    >
+                      {PROJECT_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <input
+                      required
+                      value={editingProject.client}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          client: e.target.value,
+                        })
+                      }
+                      placeholder="Client Name"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingProject.imageUrl}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          imageUrl: e.target.value,
+                        })
+                      }
+                      placeholder="Image URL"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <label className="flex items-center gap-2 text-xs font-medium px-2">
+                      <input
+                        type="checkbox"
+                        checked={editingProject.isDemonstration}
+                        onChange={(e) =>
+                          setEditingProject({
+                            ...editingProject,
+                            isDemonstration: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>Label as Demonstration Project</span>
+                    </label>
+                  </div>
+                  <textarea
+                    rows={2}
+                    required
+                    value={editingProject.shortDesc}
+                    onChange={(e) =>
+                      setEditingProject({
+                        ...editingProject,
+                        shortDesc: e.target.value,
+                      })
+                    }
+                    placeholder="Short Description"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <textarea
+                      rows={2}
+                      required
+                      value={editingProject.challenge}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          challenge: e.target.value,
+                        })
+                      }
+                      placeholder="Client Requirements"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <textarea
+                      rows={2}
+                      required
+                      value={editingProject.solution}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          solution: e.target.value,
+                        })
+                      }
+                      placeholder="Design Approach"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <textarea
+                      rows={2}
+                      required
+                      value={editingProject.outcome}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          outcome: e.target.value,
+                        })
+                      }
+                      placeholder="Outcome"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                  </div>
+                  <div className="flex gap-3">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-6 py-2.5 text-xs font-semibold text-white"
+                    >
+                      <Save className="h-4 w-4" />
+                      <span>Save Project</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingProject(null)}
+                      className="rounded-full border border-[#17171C]/15 px-5 py-2.5 text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {projects.map((p) => (
+                  <div
+                    key={p.id}
+                    className="rounded-3xl bg-white p-5 border border-[#17171C]/10 flex gap-4 items-center"
+                  >
                     <img
                       src={p.imageUrl}
                       alt={p.title}
-                      className="h-16 w-24 object-cover shrink-0 bg-[#111111]"
+                      className="h-20 w-24 rounded-2xl object-cover shrink-0 bg-[#080C26]"
                     />
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#FF5C00]">
-                        {p.category} · {p.year}
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[10px] font-semibold uppercase tracking-widest text-[#5145CD]">
+                        {p.category}{" "}
+                        {p.isDemonstration ? "· Demonstration" : ""}
                       </span>
-                      <h3 className="font-display text-2xl truncate">
+                      <h3 className="font-display text-lg font-medium truncate">
                         {p.title}
                       </h3>
-                      <p className="text-xs text-[#AAAAAA] truncate">
-                        {p.client}
-                      </p>
+                      <div className="mt-2 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingProject(p)}
+                          className="rounded-full border border-[#17171C]/15 px-3.5 py-1 text-xs font-semibold"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeProject(p.id)}
+                          className="rounded-full border border-red-200 px-3.5 py-1 text-xs font-semibold text-red-600"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex gap-2 shrink-0">
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* 4. AI VIDEOS */}
+          {tab === "ai-videos" ? (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between rounded-3xl bg-white p-6 border border-[#17171C]/10">
+                <h1 className="font-display text-2xl font-medium">
+                  AI Video Gallery ({aiVideos.length})
+                </h1>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingVideo({
+                      id: "",
+                      title: "New AI Video Showcase",
+                      category: "Product Advertisement",
+                      language: "Telugu · Hindi · English",
+                      duration: "0:30",
+                      thumbnailUrl: "/images/project-3d.svg",
+                      videoUrl: "",
+                      description:
+                        "AI video concept demonstrating multilingual voiceover and product lighting.",
+                      isDemonstration: true,
+                      isFeatured: true,
+                      sortOrder: aiVideos.length + 1,
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#5145CD]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add AI Video</span>
+                </button>
+              </div>
+
+              {editingVideo ? (
+                <form
+                  onSubmit={saveVideo}
+                  className="rounded-3xl bg-white p-6 border border-[#5145CD] space-y-4"
+                >
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <input
+                      required
+                      value={editingVideo.title}
+                      onChange={(e) =>
+                        setEditingVideo({
+                          ...editingVideo,
+                          title: e.target.value,
+                        })
+                      }
+                      placeholder="Video Title"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingVideo.category}
+                      onChange={(e) =>
+                        setEditingVideo({
+                          ...editingVideo,
+                          category: e.target.value,
+                        })
+                      }
+                      placeholder="Category (e.g. AI Spokesperson Video)"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingVideo.language}
+                      onChange={(e) =>
+                        setEditingVideo({
+                          ...editingVideo,
+                          language: e.target.value,
+                        })
+                      }
+                      placeholder="Languages (e.g. Telugu, Hindi, English)"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      value={editingVideo.duration}
+                      onChange={(e) =>
+                        setEditingVideo({
+                          ...editingVideo,
+                          duration: e.target.value,
+                        })
+                      }
+                      placeholder="Duration (e.g. 0:45)"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingVideo.thumbnailUrl}
+                      onChange={(e) =>
+                        setEditingVideo({
+                          ...editingVideo,
+                          thumbnailUrl: e.target.value,
+                        })
+                      }
+                      placeholder="Thumbnail URL"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      value={editingVideo.videoUrl}
+                      onChange={(e) =>
+                        setEditingVideo({
+                          ...editingVideo,
+                          videoUrl: e.target.value,
+                        })
+                      }
+                      placeholder="Optional MP4/WebM Video URL"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    required
+                    value={editingVideo.description}
+                    onChange={(e) =>
+                      setEditingVideo({
+                        ...editingVideo,
+                        description: e.target.value,
+                      })
+                    }
+                    placeholder="Video description"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
+                  <div className="flex gap-3">
                     <button
-                      type="button"
-                      onClick={() => setEditingProject(p)}
-                      className="border border-white/15 px-3 py-1.5 text-xs font-bold uppercase hover:border-[#FF5C00]"
+                      type="submit"
+                      className="rounded-full bg-[#080C26] px-6 py-2.5 text-xs font-semibold text-white"
                     >
-                      Edit
+                      Save AI Video
                     </button>
                     <button
                       type="button"
-                      onClick={() => removeProject(p.id)}
-                      className="border border-white/15 p-1.5 text-[#AAAAAA] hover:text-red-400"
+                      onClick={() => setEditingVideo(null)}
+                      className="rounded-full border border-[#17171C]/15 px-5 py-2.5 text-xs font-semibold"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      Cancel
                     </button>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
+                </form>
+              ) : null}
 
-        {/* TESTIMONIALS TAB */}
-        {tab === "testimonials" ? (
-          <div className="space-y-8">
-            <div className="flex items-center justify-between border-b border-white/10 pb-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                  SOCIAL PROOF (GENUINE CLIENTS ONLY)
-                </p>
-                <h1 className="font-display text-4xl sm:text-5xl">
-                  TESTIMONIALS ({testimonials.length})
-                </h1>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {aiVideos.map((v) => (
+                  <div
+                    key={v.id}
+                    className="rounded-3xl bg-white p-5 border border-[#17171C]/10 space-y-2"
+                  >
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-[#5145CD]">
+                      {v.category} · {v.language}
+                    </span>
+                    <h3 className="font-display text-lg font-medium">
+                      {v.title}
+                    </h3>
+                    <p className="text-xs text-[#17171C]/70">{v.description}</p>
+                    <div className="flex gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingVideo(v)}
+                        className="rounded-full border border-[#17171C]/15 px-3.5 py-1 text-xs font-semibold"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeVideo(v.id)}
+                        className="rounded-full border border-red-200 px-3.5 py-1 text-xs font-semibold text-red-600"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setEditingTestimonial({
-                    id: "",
-                    clientName: "",
-                    role: "",
-                    company: "",
-                    quote: "",
-                    imageUrl: "/images/portrait-1.svg",
-                    projectSlug: "",
-                    isFeatured: true,
-                    sortOrder: testimonials.length + 1,
-                  })
-                }
-                className="inline-flex items-center gap-2 bg-[#FF5C00] px-5 py-3 text-xs font-bold uppercase tracking-widest text-white"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add Testimonial</span>
-              </button>
             </div>
+          ) : null}
 
-            {editingTestimonial ? (
-              <form
-                onSubmit={saveTestimonial}
-                className="border border-[#FF5C00] bg-[#191919] p-6 space-y-4"
-              >
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* 5. TESTIMONIALS */}
+          {tab === "testimonials" ? (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between rounded-3xl bg-white p-6 border border-[#17171C]/10">
+                <div>
+                  <h1 className="font-display text-2xl font-medium">
+                    Verified Testimonials ({testimonials.length})
+                  </h1>
+                  <p className="text-xs text-[#17171C]/65">
+                    Add only genuine, verified client feedback.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingTestimonial({
+                      id: "",
+                      clientName: "",
+                      role: "",
+                      company: "",
+                      quote: "",
+                      imageUrl: "/images/portrait-1.svg",
+                      projectCategory: "Website Development",
+                      projectSlug: "",
+                      isFeatured: true,
+                      sortOrder: testimonials.length + 1,
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-5 py-2.5 text-xs font-semibold text-white"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Verified Testimonial</span>
+                </button>
+              </div>
+
+              {editingTestimonial ? (
+                <form
+                  onSubmit={saveTestimonial}
+                  className="rounded-3xl bg-white p-6 border border-[#5145CD] space-y-4"
+                >
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <input
+                      required
+                      value={editingTestimonial.clientName}
+                      onChange={(e) =>
+                        setEditingTestimonial({
+                          ...editingTestimonial,
+                          clientName: e.target.value,
+                        })
+                      }
+                      placeholder="Verified Client Name"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingTestimonial.company}
+                      onChange={(e) =>
+                        setEditingTestimonial({
+                          ...editingTestimonial,
+                          company: e.target.value,
+                        })
+                      }
+                      placeholder="Company Name"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingTestimonial.role}
+                      onChange={(e) =>
+                        setEditingTestimonial({
+                          ...editingTestimonial,
+                          role: e.target.value,
+                        })
+                      }
+                      placeholder="Role / Designation"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      required
+                      value={editingTestimonial.projectCategory}
+                      onChange={(e) =>
+                        setEditingTestimonial({
+                          ...editingTestimonial,
+                          projectCategory: e.target.value,
+                        })
+                      }
+                      placeholder="Project Category"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                  </div>
                   <input
                     required
-                    placeholder="Client Name"
-                    value={editingTestimonial.clientName}
-                    onChange={(e) =>
-                      setEditingTestimonial({
-                        ...editingTestimonial,
-                        clientName: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    required
-                    placeholder="Role (e.g. VP of Brand)"
-                    value={editingTestimonial.role}
-                    onChange={(e) =>
-                      setEditingTestimonial({
-                        ...editingTestimonial,
-                        role: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    required
-                    placeholder="Company"
-                    value={editingTestimonial.company}
-                    onChange={(e) =>
-                      setEditingTestimonial({
-                        ...editingTestimonial,
-                        company: e.target.value,
-                      })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    required
-                    placeholder="Portrait Image URL"
                     value={editingTestimonial.imageUrl}
                     onChange={(e) =>
                       setEditingTestimonial({
@@ -1126,516 +1399,406 @@ export function AdminDashboardClient({
                         imageUrl: e.target.value,
                       })
                     }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    placeholder="Client Photo URL"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
-                </div>
-                <textarea
-                  required
-                  rows={3}
-                  placeholder="Verified client quote"
-                  value={editingTestimonial.quote}
-                  onChange={(e) =>
-                    setEditingTestimonial({
-                      ...editingTestimonial,
-                      quote: e.target.value,
-                    })
-                  }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <div className="flex gap-3">
-                  <button
-                    type="submit"
-                    className="bg-[#FF5C00] px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-                  >
-                    Save Testimonial
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingTestimonial(null)}
-                    className="border border-white/20 px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : null}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {testimonials.map((t) => (
-                <div
-                  key={t.id}
-                  className="flex items-start justify-between border border-white/10 bg-[#191919] p-5 gap-4"
-                >
-                  <div className="space-y-1.5">
-                    <h3 className="font-display text-2xl">{t.clientName}</h3>
-                    <p className="text-xs font-bold uppercase text-[#FF5C00]">
-                      {t.role} · {t.company}
-                    </p>
-                    <p className="text-xs text-white/80">“{t.quote}”</p>
-                  </div>
-                  <div className="flex gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setEditingTestimonial(t)}
-                      className="border border-white/15 px-3 py-1.5 text-xs font-bold uppercase hover:border-[#FF5C00]"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeTestimonial(t.id)}
-                      className="border border-white/15 p-1.5 text-[#AAAAAA] hover:text-red-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {/* STATS TAB */}
-        {tab === "stats" ? (
-          <div className="space-y-8">
-            <div className="flex items-center justify-between border-b border-white/10 pb-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                  VERIFIED COMPANY NUMBERS
-                </p>
-                <h1 className="font-display text-4xl sm:text-5xl">
-                  COMPANY STATISTICS ({stats.length})
-                </h1>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setEditingStat({
-                    id: "",
-                    label: "",
-                    value: 0,
-                    prefix: "",
-                    suffix: "+",
-                    description: "",
-                    sortOrder: stats.length + 1,
-                  })
-                }
-                className="inline-flex items-center gap-2 bg-[#FF5C00] px-5 py-3 text-xs font-bold uppercase tracking-widest text-white"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add Stat</span>
-              </button>
-            </div>
-
-            {editingStat ? (
-              <form
-                onSubmit={saveStat}
-                className="border border-[#FF5C00] bg-[#191919] p-6 space-y-4"
-              >
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                  <input
+                  <textarea
+                    rows={3}
                     required
-                    placeholder="Label"
-                    value={editingStat.label}
+                    value={editingTestimonial.quote}
                     onChange={(e) =>
-                      setEditingStat({ ...editingStat, label: e.target.value })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    required
-                    type="number"
-                    placeholder="Value"
-                    value={editingStat.value}
-                    onChange={(e) =>
-                      setEditingStat({
-                        ...editingStat,
-                        value: Number(e.target.value),
+                      setEditingTestimonial({
+                        ...editingTestimonial,
+                        quote: e.target.value,
                       })
                     }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    placeholder="Verified Client Feedback"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
-                  <input
-                    placeholder="Prefix (e.g. $)"
-                    value={editingStat.prefix}
-                    onChange={(e) =>
-                      setEditingStat({ ...editingStat, prefix: e.target.value })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    placeholder="Suffix (e.g. +, %)"
-                    value={editingStat.suffix}
-                    onChange={(e) =>
-                      setEditingStat({ ...editingStat, suffix: e.target.value })
-                    }
-                    className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                </div>
-                <input
-                  placeholder="Short description"
-                  value={editingStat.description}
-                  onChange={(e) =>
+                  <div className="flex gap-3">
+                    <button
+                      type="submit"
+                      className="rounded-full bg-[#080C26] px-6 py-2.5 text-xs font-semibold text-white"
+                    >
+                      Save Testimonial
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingTestimonial(null)}
+                      className="rounded-full border border-[#17171C]/15 px-5 py-2.5 text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {testimonials.map((t) => (
+                  <div
+                    key={t.id}
+                    className="rounded-3xl bg-white p-5 border border-[#17171C]/10 space-y-3"
+                  >
+                    <p className="text-sm italic text-[#17171C]/80">
+                      &ldquo;{t.quote}&rdquo;
+                    </p>
+                    <div className="flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-semibold">{t.clientName}</span> ·{" "}
+                        {t.company}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeTestimonial(t.id)}
+                        className="text-red-600 font-semibold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* 6. STATS */}
+          {tab === "stats" ? (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between rounded-3xl bg-white p-6 border border-[#17171C]/10">
+                <h1 className="font-display text-2xl font-medium">
+                  Company Statistics ({stats.length})
+                </h1>
+                <button
+                  type="button"
+                  onClick={() =>
                     setEditingStat({
-                      ...editingStat,
-                      description: e.target.value,
+                      id: "",
+                      label: "New Metric",
+                      value: 1,
+                      suffix: "+",
+                      prefix: "",
+                      description: "Factual company highlight",
+                      sortOrder: stats.length + 1,
                     })
                   }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <div className="flex gap-3">
-                  <button
-                    type="submit"
-                    className="bg-[#FF5C00] px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-                  >
-                    Save Stat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingStat(null)}
-                    className="border border-white/20 px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : null}
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {stats.map((s) => (
-                <div
-                  key={s.id}
-                  className="border border-white/10 bg-[#191919] p-6 space-y-3"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-5 py-2.5 text-xs font-semibold text-white"
                 >
-                  <div className="font-display text-5xl text-[#FF5C00]">
-                    {s.prefix}
-                    {s.value}
-                    {s.suffix}
-                  </div>
-                  <h3 className="text-sm font-bold uppercase tracking-wider">
-                    {s.label}
-                  </h3>
-                  <p className="text-xs text-[#AAAAAA]">{s.description}</p>
-                  <div className="flex gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingStat(s)}
-                      className="border border-white/15 px-3 py-1 text-xs font-bold uppercase"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeStat(s.id)}
-                      className="border border-white/15 px-3 py-1 text-xs text-red-400"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {/* MEDIA TAB */}
-        {tab === "media" ? (
-          <div className="space-y-8">
-            <div className="border-b border-white/10 pb-6">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                IMAGES &amp; VIDEOS
-              </p>
-              <h1 className="font-display text-4xl sm:text-5xl">
-                MEDIA LIBRARY ({media.length})
-              </h1>
-            </div>
-
-            <form
-              onSubmit={uploadMedia}
-              className="border border-white/10 bg-[#191919] p-6 space-y-4"
-            >
-              <h2 className="font-display text-2xl">UPLOAD OR REGISTER ASSET</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <input
-                  placeholder="Asset Title"
-                  value={uploadTitle}
-                  onChange={(e) => setUploadTitle(e.target.value)}
-                  className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <input
-                  placeholder="Category (Projects, Studio, Video)"
-                  value={uploadCategory}
-                  onChange={(e) => setUploadCategory(e.target.value)}
-                  className="border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <input
-                  type="file"
-                  accept="image/*,video/mp4,video/webm"
-                  onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                  className="border border-white/15 bg-[#111111] px-3 py-2 text-xs"
-                />
+                  <Plus className="h-4 w-4" />
+                  <span>Add Metric</span>
+                </button>
               </div>
-              <input
-                placeholder="Or register an external image/video URL (https://...)"
-                value={externalUrl}
-                onChange={(e) => setExternalUrl(e.target.value)}
-                className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-              />
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 bg-[#FF5C00] px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-              >
-                <Upload className="h-4 w-4" />
-                <span>Add to Library</span>
-              </button>
-            </form>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {media.map((m) => (
-                <div
-                  key={m.id}
-                  className="border border-white/10 bg-[#191919] overflow-hidden"
+              {editingStat ? (
+                <form
+                  onSubmit={saveStat}
+                  className="rounded-3xl bg-white p-6 border border-[#5145CD] space-y-4"
                 >
-                  <div className="aspect-[16/10] bg-[#111111] overflow-hidden">
-                    {m.type === "video" ? (
-                      <video
-                        src={m.url}
-                        controls
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <img
-                        src={m.url}
-                        alt={m.altText}
-                        className="h-full w-full object-cover"
-                      />
-                    )}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                    <input
+                      required
+                      value={editingStat.label}
+                      onChange={(e) =>
+                        setEditingStat({ ...editingStat, label: e.target.value })
+                      }
+                      placeholder="Label"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm sm:col-span-2"
+                    />
+                    <input
+                      type="number"
+                      required
+                      value={editingStat.value}
+                      onChange={(e) =>
+                        setEditingStat({
+                          ...editingStat,
+                          value: Number(e.target.value),
+                        })
+                      }
+                      placeholder="Value"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      value={editingStat.suffix}
+                      onChange={(e) =>
+                        setEditingStat({ ...editingStat, suffix: e.target.value })
+                      }
+                      placeholder="Suffix (+)"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
                   </div>
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase text-[#FF5C00]">
-                        {m.category} · {m.type}
-                      </span>
+                  <div className="flex gap-3">
+                    <button
+                      type="submit"
+                      className="rounded-full bg-[#080C26] px-6 py-2.5 text-xs font-semibold text-white"
+                    >
+                      Save Metric
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingStat(null)}
+                      className="rounded-full border border-[#17171C]/15 px-5 py-2.5 text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {stats.map((s) => (
+                  <div
+                    key={s.id}
+                    className="rounded-3xl bg-white p-5 border border-[#17171C]/10 space-y-2"
+                  >
+                    <div className="font-display text-3xl font-medium text-[#5145CD]">
+                      {s.prefix}
+                      {s.value}
+                      {s.suffix}
+                    </div>
+                    <div className="text-xs font-semibold">{s.label}</div>
+                    <div className="flex gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingStat(s)}
+                        className="text-xs font-semibold text-[#5145CD]"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeStat(s.id)}
+                        className="text-xs font-semibold text-red-600"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* 7. MEDIA LIBRARY */}
+          {tab === "media" ? (
+            <div className="space-y-6">
+              <form
+                onSubmit={uploadMedia}
+                className="rounded-3xl bg-white p-6 border border-[#17171C]/10 space-y-4"
+              >
+                <h1 className="font-display text-2xl font-medium">
+                  Media Library (Images &amp; Videos)
+                </h1>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <input
+                    value={uploadTitle}
+                    onChange={(e) => setUploadTitle(e.target.value)}
+                    placeholder="Asset title"
+                    className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
+                  <input
+                    value={uploadCategory}
+                    onChange={(e) => setUploadCategory(e.target.value)}
+                    placeholder="Category"
+                    className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                    className="rounded-xl border border-[#17171C]/15 px-3 py-2 text-xs"
+                  />
+                </div>
+                <input
+                  value={externalUrl}
+                  onChange={(e) => setExternalUrl(e.target.value)}
+                  placeholder="Or paste image/video URL"
+                  className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-6 py-2.5 text-xs font-semibold text-white"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>Save Asset</span>
+                </button>
+              </form>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {media.map((m) => (
+                  <div
+                    key={m.id}
+                    className="rounded-3xl bg-white p-4 border border-[#17171C]/10 space-y-2"
+                  >
+                    <img
+                      src={m.url}
+                      alt={m.altText || m.title}
+                      className="aspect-[16/10] w-full rounded-2xl object-cover bg-[#080C26]"
+                    />
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold truncate">{m.title}</span>
                       <button
                         type="button"
                         onClick={() => removeMedia(m.id)}
-                        className="text-[#AAAAAA] hover:text-red-400"
+                        className="text-red-600 font-semibold"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        Remove
                       </button>
                     </div>
-                    <h3 className="text-sm font-bold truncate">{m.title}</h3>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* 8. PAGES & SEO */}
+          {tab === "content" ? (
+            <div className="space-y-5">
+              <div className="rounded-3xl bg-white p-6 border border-[#17171C]/10">
+                <h1 className="font-display text-2xl font-medium">
+                  Website Content &amp; SEO Settings
+                </h1>
+              </div>
+
+              {pages.map((p) => (
+                <div
+                  key={p.slug}
+                  className="rounded-3xl bg-white p-6 border border-[#17171C]/10 space-y-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-xl font-medium">
+                      {p.title} (/{p.slug === "home" ? "" : p.slug})
+                    </h2>
                     <button
                       type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(m.url);
-                        notify(`Copied ${m.url}`);
-                      }}
-                      className="w-full border border-white/15 py-1.5 text-[11px] font-mono text-[#AAAAAA] hover:border-[#FF5C00] hover:text-white truncate px-2"
+                      onClick={() => savePage(p)}
+                      className="rounded-full bg-[#080C26] px-5 py-2 text-xs font-semibold text-white"
                     >
-                      {m.url} (Copy)
+                      Save Page
                     </button>
                   </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <input
+                      value={p.headline}
+                      onChange={(e) =>
+                        setPages((prev) =>
+                          prev.map((item) =>
+                            item.slug === p.slug
+                              ? { ...item, headline: e.target.value }
+                              : item
+                          )
+                        )
+                      }
+                      placeholder="Headline"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      value={p.seoTitle}
+                      onChange={(e) =>
+                        setPages((prev) =>
+                          prev.map((item) =>
+                            item.slug === p.slug
+                              ? { ...item, seoTitle: e.target.value }
+                              : item
+                          )
+                        )
+                      }
+                      placeholder="SEO Title"
+                      className="rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={p.seoDescription}
+                    onChange={(e) =>
+                      setPages((prev) =>
+                        prev.map((item) =>
+                          item.slug === p.slug
+                            ? { ...item, seoDescription: e.target.value }
+                            : item
+                        )
+                      )
+                    }
+                    placeholder="SEO Meta Description"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
                 </div>
               ))}
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        {/* PAGES & SEO TAB */}
-        {tab === "content" ? (
-          <div className="space-y-8">
-            <div className="border-b border-white/10 pb-6">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                EDITORIAL COPY &amp; METADATA
-              </p>
-              <h1 className="font-display text-4xl sm:text-5xl">
-                PAGES &amp; GLOBAL SEO
-              </h1>
-            </div>
-
+          {/* 9. COMPANY & SOCIAL SETTINGS */}
+          {tab === "settings" ? (
             <form
               onSubmit={saveSettings}
-              className="border border-white/10 bg-[#191919] p-6 space-y-4"
+              className="rounded-3xl bg-white p-6 sm:p-8 border border-[#17171C]/10 space-y-6"
             >
-              <h2 className="font-display text-2xl">GLOBAL SEO &amp; HERO COPY</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    SEO Title
-                  </span>
-                  <input
-                    value={settings.seoTitle}
-                    onChange={(e) =>
-                      setSettings({ ...settings, seoTitle: e.target.value })
-                    }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    Open Graph Image Path
-                  </span>
-                  <input
-                    value={settings.ogImage}
-                    onChange={(e) =>
-                      setSettings({ ...settings, ogImage: e.target.value })
-                    }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                  />
-                </label>
-              </div>
-              <label className="block space-y-1.5">
-                <span className="text-xs uppercase text-[#AAAAAA]">
-                  SEO Meta Description
-                </span>
-                <textarea
-                  rows={2}
-                  value={settings.seoDescription}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      seoDescription: e.target.value,
-                    })
-                  }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-              </label>
-              <label className="block space-y-1.5">
-                <span className="text-xs uppercase text-[#AAAAAA]">
-                  Hero Introduction Paragraph
-                </span>
-                <textarea
-                  rows={2}
-                  value={settings.heroIntro}
-                  onChange={(e) =>
-                    setSettings({ ...settings, heroIntro: e.target.value })
-                  }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-              </label>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 bg-[#FF5C00] px-5 py-2.5 text-xs font-bold uppercase tracking-widest"
-              >
-                <Save className="h-4 w-4" />
-                <span>Save SEO &amp; Hero</span>
-              </button>
-            </form>
-
-            {aboutPage ? (
-              <div className="border border-white/10 bg-[#191919] p-6 space-y-4">
-                <h2 className="font-display text-2xl">ABOUT PAGE CONTENT</h2>
-                <input
-                  value={aboutPage.headline}
-                  onChange={(e) =>
-                    setPages((prev) =>
-                      prev.map((p) =>
-                        p.slug === aboutPage.slug
-                          ? { ...p, headline: e.target.value }
-                          : p
-                      )
-                    )
-                  }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <textarea
-                  rows={2}
-                  value={aboutPage.subheadline}
-                  onChange={(e) =>
-                    setPages((prev) =>
-                      prev.map((p) =>
-                        p.slug === aboutPage.slug
-                          ? { ...p, subheadline: e.target.value }
-                          : p
-                      )
-                    )
-                  }
-                  className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => saveAboutPage(aboutPage)}
-                  className="inline-flex items-center gap-2 bg-[#009FE3] px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white"
-                >
-                  <Save className="h-4 w-4" />
-                  <span>Save About Copy</span>
-                </button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* SETTINGS, CONTACT & SOCIALS TAB */}
-        {tab === "settings" ? (
-          <div className="space-y-8">
-            <div className="border-b border-white/10 pb-6">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                AGENCY IDENTITY &amp; CHANNELS
-              </p>
-              <h1 className="font-display text-4xl sm:text-5xl">
-                CONTACT &amp; SOCIAL LINKS
+              <h1 className="font-display text-2xl font-medium">
+                Company Information, Contact Details &amp; Socials
               </h1>
-            </div>
 
-            <form
-              onSubmit={saveSettings}
-              className="border border-white/10 bg-[#191919] p-6 space-y-6"
-            >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    Agency Name
-                  </span>
+                <label className="space-y-1 text-xs font-medium">
+                  <span>Company Name</span>
                   <input
+                    required
                     value={settings.agencyName}
                     onChange={(e) =>
                       setSettings({ ...settings, agencyName: e.target.value })
                     }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
                 </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    Tagline
-                  </span>
+                <label className="space-y-1 text-xs font-medium">
+                  <span>Primary Tagline</span>
                   <input
+                    required
                     value={settings.tagline}
                     onChange={(e) =>
                       setSettings({ ...settings, tagline: e.target.value })
                     }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
                 </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    Contact Email
-                  </span>
+                <label className="space-y-1 text-xs font-medium">
+                  <span>Secondary Tagline</span>
                   <input
+                    required
+                    value={settings.secondaryTagline}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        secondaryTagline: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-medium">
+                  <span>Contact Email</span>
+                  <input
+                    required
+                    type="email"
                     value={settings.contactEmail}
                     onChange={(e) =>
                       setSettings({ ...settings, contactEmail: e.target.value })
                     }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
                 </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    Phone Number
-                  </span>
+                <label className="space-y-1 text-xs font-medium">
+                  <span>Phone Number</span>
                   <input
+                    required
                     value={settings.phone}
                     onChange={(e) =>
                       setSettings({ ...settings, phone: e.target.value })
                     }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
                 </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    WhatsApp Number (digits with country code)
-                  </span>
+                <label className="space-y-1 text-xs font-medium">
+                  <span>WhatsApp Number (digits with country code)</span>
                   <input
+                    required
                     value={settings.whatsappNumber}
                     onChange={(e) =>
                       setSettings({
@@ -1643,67 +1806,61 @@ export function AdminDashboardClient({
                         whatsappNumber: e.target.value,
                       })
                     }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
                 </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    Office Street Address
-                  </span>
+                <label className="space-y-1 text-xs font-medium sm:col-span-2">
+                  <span>Office Address</span>
                   <input
+                    required
                     value={settings.officeAddress}
                     onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        officeAddress: e.target.value,
-                      })
+                      setSettings({ ...settings, officeAddress: e.target.value })
                     }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
                 </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">City</span>
+                <label className="space-y-1 text-xs font-medium">
+                  <span>City</span>
                   <input
+                    required
                     value={settings.city}
                     onChange={(e) =>
                       setSettings({ ...settings, city: e.target.value })
                     }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
                 </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs uppercase text-[#AAAAAA]">
-                    Country
-                  </span>
+                <label className="space-y-1 text-xs font-medium">
+                  <span>State</span>
                   <input
-                    value={settings.country}
+                    required
+                    value={settings.state}
                     onChange={(e) =>
-                      setSettings({ ...settings, country: e.target.value })
+                      setSettings({ ...settings, state: e.target.value })
                     }
-                    className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2.5 text-sm"
                   />
                 </label>
               </div>
 
-              <div className="border-t border-white/10 pt-5 space-y-4">
-                <h2 className="font-display text-2xl">SOCIAL MEDIA LINKS</h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-3 border-t border-[#17171C]/10 pt-5">
+                <h2 className="font-display text-lg font-medium">
+                  Social Media Links
+                </h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {(
-                    [
-                      "instagram",
-                      "dribbble",
-                      "behance",
-                      "linkedin",
-                      "x",
-                      "github",
-                    ] as const
+                    Object.keys(settings.socialLinks) as Array<
+                      keyof SiteSettings["socialLinks"]
+                    >
                   ).map((key) => (
-                    <label key={key} className="block space-y-1.5">
-                      <span className="text-xs uppercase text-[#AAAAAA]">
-                        {key}
-                      </span>
+                    <label
+                      key={key}
+                      className="space-y-1 text-xs font-medium capitalize"
+                    >
+                      <span>{key}</span>
                       <input
-                        value={settings.socialLinks[key]}
+                        value={settings.socialLinks[key] || ""}
                         onChange={(e) =>
                           setSettings({
                             ...settings,
@@ -1713,7 +1870,7 @@ export function AdminDashboardClient({
                             },
                           })
                         }
-                        className="w-full border border-white/15 bg-[#111111] px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-[#17171C]/15 px-3.5 py-2 text-sm"
                       />
                     </label>
                   ))}
@@ -1722,15 +1879,15 @@ export function AdminDashboardClient({
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 bg-[#FF5C00] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white"
+                className="inline-flex items-center gap-2 rounded-full bg-[#080C26] px-7 py-3 text-xs font-semibold text-white hover:bg-[#5145CD]"
               >
                 <Save className="h-4 w-4" />
-                <span>Save Contact &amp; Socials</span>
+                <span>Save All Settings</span>
               </button>
             </form>
-          </div>
-        ) : null}
-      </main>
+          ) : null}
+        </main>
+      </div>
     </div>
   );
 }

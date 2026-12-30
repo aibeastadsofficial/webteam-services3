@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Film } from "lucide-react";
 import {
   getProjectBySlug,
   getSiteSettings,
   listProjects,
   listServices,
 } from "@/lib/db";
-import { SplitTextReveal } from "@/components/ui/SplitTextReveal";
 import { BeforeAfterSlider } from "@/components/ui/BeforeAfterSlider";
 import { ContactSection } from "@/components/sections/ContactSection";
 
@@ -22,9 +21,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const project = getProjectBySlug(slug);
   if (!project) return { title: "Case Study Not Found" };
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   return {
     title: `${project.title} — Case Study`,
     description: project.shortDesc,
+    alternates: { canonical: `${baseUrl}/portfolio/${project.slug}` },
   };
 }
 
@@ -48,38 +49,46 @@ export default async function CaseStudyPage({
   const services = listServices();
 
   return (
-    <div className="bg-white">
-      {/* Full-Screen Case Study Header */}
-      <section className="bg-[#111111] text-white py-14 sm:py-24">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 space-y-8">
+    <div className="pt-16">
+      <section
+        data-nav-theme="dark"
+        className="bg-navy-cinema text-white py-16 sm:py-24"
+      >
+        <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
               href="/portfolio"
-              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#AAAAAA] hover:text-white"
+              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#C5C7D0] hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>All Projects</span>
             </Link>
-            <span className="bg-[#FF5C00] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.2em] text-white">
-              {project.category} · {project.year}
-            </span>
+
+            <div className="flex items-center gap-2">
+              <span className="rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium">
+                {project.category} · {project.year}
+              </span>
+              {project.isDemonstration ? (
+                <span className="rounded-full bg-[#FFE2B5] px-3.5 py-1 text-xs font-semibold text-[#080C26]">
+                  Demonstration Project
+                </span>
+              ) : null}
+            </div>
           </div>
 
-          <SplitTextReveal
-            text={project.title}
-            as="h1"
-            className="font-display text-6xl sm:text-8xl lg:text-[7rem] text-white"
-          />
+          <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-light tracking-[-0.035em] text-white">
+            {project.title}
+          </h1>
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
-            <p className="lg:col-span-7 text-lg sm:text-xl leading-relaxed text-white/85">
+            <p className="lg:col-span-7 text-base sm:text-lg leading-relaxed text-[#C5C7D0]">
               {project.shortDesc}
             </p>
-            <div className="lg:col-span-5 flex flex-wrap gap-3 lg:justify-end">
+            <div className="lg:col-span-5 flex flex-wrap gap-2 lg:justify-end">
               {project.tags.map((t) => (
                 <span
                   key={t}
-                  className="border border-white/20 px-3 py-1.5 text-xs font-bold uppercase tracking-wider"
+                  className="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/90"
                 >
                   {t}
                 </span>
@@ -89,7 +98,7 @@ export default async function CaseStudyPage({
                   href={project.liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-white px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#111111] hover:bg-[#FF5C00] hover:text-white"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#080C26] hover:bg-[#FFE2B5]"
                 >
                   <span>Live Preview</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -98,8 +107,7 @@ export default async function CaseStudyPage({
             </div>
           </div>
 
-          {/* Primary Showcase Frame */}
-          <div className="relative aspect-[16/9] w-full overflow-hidden border border-white/15 bg-[#191919]">
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[2rem] border border-white/15 bg-[#171B48]">
             <img
               src={project.imageUrl}
               alt={project.title}
@@ -109,127 +117,126 @@ export default async function CaseStudyPage({
         </div>
       </section>
 
-      {/* Metrics Strip */}
-      {project.metrics.length > 0 ? (
-        <section className="bg-[#FF5C00] text-white py-12">
-          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 grid grid-cols-1 gap-8 sm:grid-cols-3">
-            {project.metrics.map((m) => (
-              <div
-                key={m.label}
-                className="border-l-2 border-white/40 pl-5 space-y-1"
-              >
-                <div className="font-display text-5xl sm:text-6xl text-white">
-                  {m.value}
-                </div>
-                <div className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#111111]">
-                  {m.label}
-                </div>
+      {/* Project Overview / Requirements / Approach / Outcome */}
+      <section
+        data-nav-theme="light"
+        className="bg-lavender-silk py-16 sm:py-24 text-[#17171C]"
+      >
+        <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 space-y-10">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="rounded-3xl glass-light p-8 space-y-3">
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#5145CD]">
+                01 · Client Requirements
+              </span>
+              <h2 className="font-display text-2xl font-medium">Overview &amp; Goal</h2>
+              <p className="text-sm leading-relaxed text-[#17171C]/75">
+                {project.challenge}
+              </p>
+            </div>
+
+            <div className="rounded-3xl glass-light p-8 space-y-3">
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#4868FF]">
+                02 · Design Approach
+              </span>
+              <h2 className="font-display text-2xl font-medium">
+                Architecture &amp; UX
+              </h2>
+              <p className="text-sm leading-relaxed text-[#17171C]/75">
+                {project.solution}
+              </p>
+            </div>
+
+            <div className="rounded-3xl bg-[#080C26] p-8 space-y-3 text-white">
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#FFE2B5]">
+                03 · Status &amp; Outcome
+              </span>
+              <h2 className="font-display text-2xl font-medium">
+                {project.isDemonstration ? "Demonstration Summary" : "Verified Outcome"}
+              </h2>
+              <p className="text-sm leading-relaxed text-[#C5C7D0]">
+                {project.outcome}
+              </p>
+            </div>
+          </div>
+
+          {/* Video Demonstration */}
+          {project.hoverVideoUrl ? (
+            <div className="rounded-3xl glass-light p-6 space-y-4">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#5145CD]">
+                <Film className="h-4 w-4" />
+                <span>Video Demonstration</span>
               </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+              <video
+                src={project.hoverVideoUrl}
+                controls
+                className="w-full rounded-2xl aspect-video bg-black"
+              />
+            </div>
+          ) : null}
 
-      {/* Challenge / Solution / Outcome */}
-      <section className="py-16 sm:py-24">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="border border-black/15 p-8 space-y-4 bg-[#F4F4F4]">
-            <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#FF5C00]">
-              01 / The Challenge
-            </span>
-            <h2 className="font-display text-3xl text-[#111111]">PROBLEM</h2>
-            <p className="text-sm sm:text-base leading-relaxed text-[#191919]/85">
-              {project.challenge}
-            </p>
-          </div>
+          {project.beforeImageUrl && project.afterImageUrl ? (
+            <div className="rounded-3xl glass-light p-6 sm:p-8 space-y-6">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#5145CD]">
+                  Visual Comparison
+                </span>
+                <h2 className="font-display text-3xl font-light mt-1">
+                  Before &amp; After Interface
+                </h2>
+              </div>
+              <BeforeAfterSlider
+                beforeUrl={project.beforeImageUrl}
+                afterUrl={project.afterImageUrl}
+                beforeLabel={project.beforeLabel}
+                afterLabel={project.afterLabel}
+                title={project.title}
+              />
+            </div>
+          ) : null}
 
-          <div className="border border-black/15 p-8 space-y-4 bg-white">
-            <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#009FE3]">
-              02 / Architecture &amp; Design
-            </span>
-            <h2 className="font-display text-3xl text-[#111111]">SOLUTION</h2>
-            <p className="text-sm sm:text-base leading-relaxed text-[#191919]/85">
-              {project.solution}
-            </p>
-          </div>
-
-          <div className="bg-[#111111] p-8 space-y-4 text-white">
-            <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#FF5C00]">
-              03 / Business Result
-            </span>
-            <h2 className="font-display text-3xl text-white">OUTCOME</h2>
-            <p className="text-sm sm:text-base leading-relaxed text-white/85">
-              {project.outcome}
-            </p>
-          </div>
+          {project.galleryImages.length > 0 ? (
+            <div className="space-y-6">
+              <h2 className="font-display text-3xl font-light">
+                Interface Screenshots
+              </h2>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {project.galleryImages.map((img, i) => (
+                  <div
+                    key={`${img}-${i}`}
+                    className="overflow-hidden rounded-3xl glass-light p-3"
+                  >
+                    <img
+                      src={img}
+                      alt={`${project.title} screenshot ${i + 1}`}
+                      className="w-full rounded-2xl aspect-[16/10] object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 
-      {/* Before & After Interactive Comparison */}
-      {project.beforeImageUrl && project.afterImageUrl ? (
-        <section className="border-t border-black/10 bg-[#F4F4F4] py-16 sm:py-24">
-          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-8">
-            <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#FF5C00]">
-                TRANSFORMATION BENCHMARK
-              </p>
-              <h2 className="font-display text-4xl sm:text-5xl text-[#111111]">
-                BEFORE &amp; AFTER COMPARISON
-              </h2>
-            </div>
-            <BeforeAfterSlider
-              beforeUrl={project.beforeImageUrl}
-              afterUrl={project.afterImageUrl}
-              beforeLabel={project.beforeLabel}
-              afterLabel={project.afterLabel}
-              title={project.title}
-            />
-          </div>
-        </section>
-      ) : null}
-
-      {/* Gallery Screens */}
-      {project.galleryImages.length > 0 ? (
-        <section className="py-16 sm:py-24 border-t border-black/10">
-          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 space-y-8">
-            <h2 className="font-display text-4xl sm:text-5xl text-[#111111]">
-              INTERFACE &amp; SYSTEM FRAMES
-            </h2>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {project.galleryImages.map((img, i) => (
-                <div
-                  key={`${img}-${i}`}
-                  className="overflow-hidden border border-black/15 bg-[#111111]"
-                >
-                  <img
-                    src={img}
-                    alt={`${project.title} screen ${i + 1}`}
-                    className="w-full aspect-[4/3] object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {/* Next Case Study Banner */}
       {nextProject ? (
-        <section className="border-t border-black/10 bg-[#009FE3] text-white py-14">
-          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <section
+          data-nav-theme="light"
+          className="bg-[#F8F7FA] py-14 border-t border-[#17171C]/10"
+        >
+          <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#111111]">
-                NEXT CASE STUDY
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#5145CD]">
+                Next Case Study
               </p>
-              <h3 className="font-display text-4xl sm:text-6xl text-white">
+              <h3 className="font-display text-3xl sm:text-4xl font-medium text-[#17171C]">
                 {nextProject.title}
               </h3>
             </div>
             <Link
               href={`/portfolio/${nextProject.slug}`}
-              className="inline-flex items-center gap-3 bg-[#111111] px-7 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white hover:bg-[#FF5C00]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#17171C] px-7 py-3.5 text-sm font-medium text-white hover:bg-[#5145CD]"
             >
-              <span>Read Case Study</span>
+              <span>Explore Case Study</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/about",
     "/services",
     "/portfolio",
+    "/technologies",
     "/process",
     "/contact",
     "/privacy-policy",
@@ -25,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${baseUrl}/services/${s.slug}`,
     lastModified: now,
     changeFrequency: "monthly" as const,
-    priority: 0.75,
+    priority: 0.9,
   }));
 
   const projectRoutes = listProjects().map((p) => ({

@@ -1,189 +1,96 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Play } from "lucide-react";
-import type { ProjectCategory, ProjectItem } from "@/types/agency";
+import { ArrowUpRight } from "lucide-react";
+import type { ProjectItem } from "@/types/agency";
 import { SplitTextReveal } from "@/components/ui/SplitTextReveal";
 
-const CATEGORIES: ("All" | ProjectCategory)[] = [
-  "All",
-  "E-commerce",
-  "Creative Agency",
-  "Mobile App",
-  "Corporate",
-  "Branding",
-  "SaaS Dashboard",
-  "3D Landing Page",
-];
-
 export function ProjectsSection({ projects }: { projects: ProjectItem[] }) {
-  const [activeCategory, setActiveCategory] = useState<"All" | ProjectCategory>(
-    "All"
-  );
-  const trackRef = useRef<HTMLDivElement>(null);
-
-  const filtered = useMemo(() => {
-    if (activeCategory === "All") return projects;
-    return projects.filter((p) => p.category === activeCategory);
-  }, [activeCategory, projects]);
-
-  const scrollTrack = (direction: "prev" | "next") => {
-    if (!trackRef.current) return;
-    const width = trackRef.current.clientWidth;
-    trackRef.current.scrollBy({
-      left: direction === "next" ? width * 0.75 : -width * 0.75,
-      behavior: "smooth",
-    });
-  };
-
   return (
-    <section className="bg-white py-20 sm:py-28 border-t border-black/10">
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        {/* Header + Controls */}
-        <div className="mb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#FF5C00]">
-              03 / SELECTED WORK
-            </p>
+    <section
+      data-nav-theme="dark"
+      className="relative overflow-hidden bg-navy-cinema py-24 sm:py-32 text-white"
+    >
+      <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
+        <div className="mb-12 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-3">
+            <span className="inline-block rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FFE2B5]">
+              Featured Portfolio · Demonstration Concepts
+            </span>
             <SplitTextReveal
-              text="FEATURED PROJECTS"
-              as="h2"
-              className="font-display text-5xl sm:text-6xl lg:text-7xl text-[#111111]"
+              text="Designed to Impress. Built to Perform."
+              className="font-display text-4xl sm:text-5xl lg:text-6xl font-light tracking-[-0.035em]"
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => scrollTrack("prev")}
-              aria-label="Scroll projects left"
-              className="flex h-11 w-11 items-center justify-center border border-[#111111] bg-white text-[#111111] transition-colors hover:bg-[#111111] hover:text-white"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTrack("next")}
-              aria-label="Scroll projects right"
-              className="flex h-11 w-11 items-center justify-center border border-[#111111] bg-[#111111] text-white transition-colors hover:bg-[#FF5C00] hover:border-[#FF5C00]"
-            >
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <Link
-              href="/portfolio"
-              className="ml-2 inline-flex items-center gap-2 border border-black/15 px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#111111] hover:border-[#FF5C00] hover:text-[#FF5C00]"
-            >
-              <span>All Case Studies</span>
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </div>
+          <Link
+            href="/portfolio"
+            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-6 py-3 text-xs font-semibold text-white transition hover:bg-white hover:text-[#080C26]"
+          >
+            <span>Explore Full Gallery</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
         </div>
 
-        {/* Category Filters */}
-        <div className="mb-10 flex flex-wrap gap-2">
-          {CATEGORIES.map((cat) => {
-            const active = activeCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] transition-colors ${
-                  active
-                    ? "bg-[#FF5C00] text-white"
-                    : "bg-[#F4F4F4] text-[#111111] hover:bg-[#111111] hover:text-white"
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Horizontal Scrolling Gallery */}
-        <div
-          ref={trackRef}
-          className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory no-scrollbar scroll-smooth"
-        >
-          {filtered.map((project, idx) => (
-            <motion.article
+        {/* Horizontal Swipeable / Scrollable 3D Device Gallery */}
+        <div className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory no-scrollbar">
+          {projects.map((project, idx) => (
+            <motion.div
               key={project.id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.45, delay: idx * 0.05 }}
-              className="group relative flex-none w-[86vw] sm:w-[62vw] md:w-[48vw] lg:w-[40vw] max-w-[580px] snap-start"
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5, delay: idx * 0.08 }}
+              className="snap-start shrink-0 w-[85vw] sm:w-[440px] lg:w-[480px]"
             >
               <Link
                 href={`/portfolio/${project.slug}`}
-                data-cursor="CASE STUDY"
-                className="block"
+                className="group block h-full rounded-[2rem] glass-dark p-5 transition-transform duration-500 hover:-translate-y-2"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-[#111111] border border-black/10">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-[#171B48]">
                   <img
                     src={project.imageUrl}
                     alt={project.title}
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-
-                  {/* Optional hover video preview */}
-                  {project.hoverVideoUrl ? (
-                    <video
-                      src={project.hoverVideoUrl}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                    />
-                  ) : null}
-
-                  {/* Animated hover kinetic preview bar */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/20 to-transparent opacity-60 transition-opacity duration-300 group-hover:opacity-90" />
-
-                  <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
-                    <span className="bg-white/95 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#111111]">
+                  <div className="absolute top-3 left-3 flex items-center gap-2">
+                    <span className="rounded-full bg-[#080C26]/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
                       {project.category}
                     </span>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FF5C00] text-white opacity-0 scale-75 transition-all duration-300 group-hover:opacity-100 group-hover:scale-100">
-                      <Play className="h-3.5 w-3.5 fill-current" />
-                    </span>
-                  </div>
-
-                  <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between text-white">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FF5C00]">
-                        {project.client} · {project.year}
-                      </p>
-                      <h3 className="mt-1 font-display text-3xl sm:text-4xl">
-                        {project.title}
-                      </h3>
-                    </div>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-white/30 bg-white/10 backdrop-blur-sm transition-colors group-hover:bg-[#FF5C00] group-hover:border-[#FF5C00]">
-                      <ArrowUpRight className="h-5 w-5" />
-                    </span>
+                    {project.isDemonstration ? (
+                      <span className="rounded-full bg-[#FFE2B5]/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#080C26]">
+                        Demonstration Project
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-start justify-between gap-4">
-                  <p className="text-sm leading-relaxed text-[#191919]/80 line-clamp-2">
+                <div className="mt-5 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-display text-2xl font-medium text-white group-hover:text-[#FFE2B5] transition-colors">
+                      {project.title}
+                    </h3>
+                    <ArrowUpRight className="h-5 w-5 shrink-0 text-[#C5C7D0] group-hover:text-[#FFE2B5] transition-colors" />
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-[#C5C7D0] line-clamp-2">
                     {project.shortDesc}
                   </p>
-                  {project.metrics[0] ? (
-                    <div className="shrink-0 text-right">
-                      <div className="font-display text-2xl text-[#FF5C00]">
-                        {project.metrics[0].value}
-                      </div>
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#AAAAAA]">
-                        {project.metrics[0].label}
-                      </div>
-                    </div>
-                  ) : null}
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {project.tags.slice(0, 4).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] text-white/80"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </Link>
-            </motion.article>
+            </motion.div>
           ))}
         </div>
       </div>
