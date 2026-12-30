@@ -17,6 +17,16 @@ const HeroProductStage = dynamic(
   { ssr: false }
 );
 
+const SLUG_TO_SHORT_LABEL: Record<string, string> = {
+  "website-development": "Website Dev",
+  "seo-services": "SEO Growth",
+  "app-development": "App Development",
+  "mobile-applications": "Enterprise Apps",
+  "ai-video-creation": "AI Videos",
+  "software-development": "Software Dev",
+  "digital-marketing": "Digital Growth",
+};
+
 const SLUG_TO_SCREEN: Record<string, ScreenKind> = {
   "website-development": "web",
   "seo-services": "seo",
@@ -123,7 +133,7 @@ export function InteractiveServiceExplorer({
                         : "border border-[#17171C]/12 bg-white/60 text-[#17171C]/75 hover:bg-white"
                   }`}
                 >
-                  {srv.number} · {srv.title.split(" ")[0]}
+                  {srv.number} · {SLUG_TO_SHORT_LABEL[srv.slug] || srv.title}
                 </button>
               );
             })}

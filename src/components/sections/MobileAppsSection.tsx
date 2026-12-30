@@ -24,13 +24,13 @@ const APP_CATEGORIES = [
   "Enterprise Applications",
 ];
 
-const MOBILE_CAPABILITIES = [
-  "Android App Development",
-  "iOS App Development",
-  "Flutter Development",
-  "React Native Development",
-  "Cross-Platform Applications",
+const APP_CAPABILITIES = [
+  "Custom Web Applications",
+  "Cross-Platform App Development",
+  "SaaS & Cloud Dashboards",
   "API & Backend Integration",
+  "Android & iOS Compatibility",
+  "Database Architecture",
   "App Maintenance & Support",
 ];
 
@@ -64,7 +64,7 @@ export function MobileAppsSection() {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6 space-y-7">
             <span className="inline-block rounded-full glass-light px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5145CD]">
-              03 &amp; 04 · App &amp; Mobile Development
+              03 · App Development
             </span>
 
             <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-light tracking-[-0.035em] leading-[1.03]">
@@ -75,9 +75,10 @@ export function MobileAppsSection() {
             </h2>
 
             <p className="text-base sm:text-lg leading-relaxed text-[#17171C]/75">
-              Three-dimensional precision meets native-grade performance across
-              Android, iOS, Flutter, and React Native—tailored for customer
-              bookings, e-commerce, healthcare, education, and enterprise CRM.
+              Custom full-stack application development built for e-commerce,
+              business management, booking platforms, healthcare, education,
+              CRM, and enterprise IT workflows—with cloud APIs and responsive
+              cross-platform support.
             </p>
 
             {/* Interactive App Type Switcher */}
@@ -100,7 +101,7 @@ export function MobileAppsSection() {
 
             {/* Platform & Engineering Capabilities */}
             <div className="flex flex-wrap gap-2 pt-1">
-              {MOBILE_CAPABILITIES.map((cap) => (
+              {APP_CAPABILITIES.map((cap) => (
                 <span
                   key={cap}
                   className="rounded-xl border border-[#17171C]/10 bg-white/55 px-3 py-1.5 text-xs font-medium text-[#17171C]/80"
@@ -112,18 +113,18 @@ export function MobileAppsSection() {
 
             <div className="flex flex-wrap gap-3.5">
               <MagneticButton
-                href="/services/mobile-applications"
+                href="/services/app-development"
                 className="inline-flex items-center gap-2.5 rounded-full bg-[#17171C] px-7 py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#5145CD]"
               >
-                <span>Build Your Mobile App</span>
+                <span>Explore App Development</span>
                 <ArrowUpRight className="h-4 w-4" />
               </MagneticButton>
 
               <MagneticButton
-                href="/services/app-development"
+                href="/services/ai-video-creation"
                 className="inline-flex items-center gap-2 rounded-full glass-light px-6 py-3.5 text-sm font-medium text-[#17171C] hover:bg-white"
               >
-                <span>Explore App Engineering</span>
+                <span>Explore AI Videos</span>
               </MagneticButton>
             </div>
           </div>
@@ -131,12 +132,12 @@ export function MobileAppsSection() {
           <div className="lg:col-span-6">
             <div className="rounded-[2.25rem] glass-light p-3 sm:p-6">
               <ServiceShowcaseStage
-                variant="mobile"
+                variant="app"
                 scrollProgress={scrollProgress}
                 theme="light"
               />
               <div className="mt-2 text-center text-xs font-medium text-[#5145CD]">
-                Active Interface Preview: {selectedApp}
+                Active Application Preview: {selectedApp}
               </div>
             </div>
           </div>

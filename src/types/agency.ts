@@ -8,7 +8,7 @@ export type ServiceTheme =
 
 export type ProjectCategory =
   | "Website Development"
-  | "Mobile App"
+  | "IT Software"
   | "Software Dashboard"
   | "AI Video"
   | "E-commerce"

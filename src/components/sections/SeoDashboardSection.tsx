@@ -110,7 +110,7 @@ export function SeoDashboardSection() {
           {/* Right: Editorial Copy & Capabilities */}
           <div className="lg:col-span-6 space-y-7">
             <span className="inline-block rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FFE2B5]">
-              02 · Search Engine Optimization
+              02 · SEO &amp; Digital Visibility
             </span>
 
             <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-light tracking-[-0.035em] leading-[1.03]">

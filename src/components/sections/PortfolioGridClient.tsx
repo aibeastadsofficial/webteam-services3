@@ -8,7 +8,7 @@ import type { ProjectItem } from "@/types/agency";
 const CATEGORIES = [
   "All",
   "Website Development",
-  "Mobile App",
+  "IT Software",
   "Software Dashboard",
   "AI Video",
   "E-commerce",

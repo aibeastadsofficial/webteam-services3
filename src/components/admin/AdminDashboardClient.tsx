@@ -74,7 +74,7 @@ const ENQUIRY_STATUSES: { value: EnquiryStatus; label: string }[] = [
 
 const PROJECT_CATEGORIES: ProjectCategory[] = [
   "Website Development",
-  "Mobile App",
+  "IT Software",
   "Software Dashboard",
   "AI Video",
   "E-commerce",

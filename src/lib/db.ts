@@ -227,6 +227,24 @@ function seedIfEmpty(db: SqliteDb) {
     for (const p of SEED_PROJECTS) {
       stmt.run(p.id, p.slug, p.sortOrder, JSON.stringify(p));
     }
+  } else {
+    const legacyMobile = db
+      .prepare("SELECT id FROM projects WHERE id = 'proj-pulse-mobile'")
+      .get();
+    if (legacyMobile) {
+      db.prepare("DELETE FROM projects WHERE id = 'proj-pulse-mobile'").run();
+      const itProj = SEED_PROJECTS.find((p) => p.id === "proj-it-software");
+      if (itProj) {
+        db.prepare(
+          "INSERT OR REPLACE INTO projects (id, slug, sort_order, json) VALUES (?, ?, ?, ?)"
+        ).run(
+          itProj.id,
+          itProj.slug,
+          itProj.sortOrder,
+          JSON.stringify(itProj)
+        );
+      }
+    }
   }
 
   const vidCount = db.prepare("SELECT COUNT(*) as c FROM ai_videos").get() as {

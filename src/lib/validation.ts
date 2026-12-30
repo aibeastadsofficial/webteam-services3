@@ -72,7 +72,7 @@ export const projectSchema = z.object({
   client: z.string().trim().min(2).max(120),
   category: z.enum([
     "Website Development",
-    "Mobile App",
+    "IT Software",
     "Software Dashboard",
     "AI Video",
     "E-commerce",
